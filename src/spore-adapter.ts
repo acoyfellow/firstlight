@@ -175,7 +175,8 @@ function normalizeBox(box: string): string {
 function buildBoxEndpoint(cfg: SporeConfig, suffix: string): string {
   const base = normalizeBaseUrl(cfg.baseUrl);
   const box = normalizeBox(cfg.box);
-  return `${base}/boxes/${encodeURIComponent(box)}${suffix}`;
+  const joiner = suffix.includes("?") ? "&" : "?";
+  return `${base}/api${suffix}${joiner}box=${encodeURIComponent(box)}`;
 }
 
 function asFiniteNumberOrNull(value: unknown): number | null {
@@ -292,7 +293,7 @@ function toUint8Array(bytes: Uint8Array | ArrayBuffer | string): Uint8Array {
 }
 
 export async function sporeFingerprint(cfg: SporeConfig): Promise<SporeFingerprint> {
-  const data = await sporeRequest(cfg, "/fingerprint", { method: "GET" });
+  const data = await sporeRequest(cfg, "/status", { method: "GET" });
   const baseUrl = normalizeBaseUrl(cfg.baseUrl);
   const box = normalizeBox(cfg.box);
   const explicitFingerprint =
@@ -326,7 +327,8 @@ export async function sporeReset(
   cfg: SporeConfig,
   wipe = false,
 ): Promise<SporeResetResult> {
-  const data = await sporeRequest(cfg, "/reset", {
+  const suffix = wipe ? "/reset?wipe=1" : "/reset";
+  const data = await sporeRequest(cfg, suffix, {
     method: "POST",
     body: { wipe: Boolean(wipe) },
   });
@@ -359,29 +361,48 @@ export async function sporeWriteFile(
     throw new SporeError("Spore file path must be non-empty", {
       status: null,
       authRequired: false,
-      endpoint: buildBoxEndpoint(cfg, "/files"),
+      endpoint: buildBoxEndpoint(cfg, "/exec"),
       body: null,
       code: "INVALID_CONFIG",
     });
   }
   const payload = toUint8Array(bytes);
   const contentBase64 = Buffer.from(payload).toString("base64");
-  const data = await sporeRequest(cfg, "/files", {
-    method: "PUT",
-    body: {
-      path: normalizedPath,
-      contentBase64,
-      encoding: "base64",
-      byteLength: payload.byteLength,
-    },
-  });
-  const ok = data.ok === undefined ? true : Boolean(data.ok);
-  if (!ok) {
-    throw new SporeError(`Spore write failed for path ${normalizedPath}`, {
+  const quotedPath = `'${normalizedPath.replace(/'/g, "'\\''")}'`;
+  const dirCmd = `mkdir -p "$(dirname ${quotedPath})" && : > ${quotedPath}.b64`;
+  const initRes = await sporeExec(cfg, dirCmd);
+  if (!initRes.ok) {
+    throw new SporeError(`Spore write init failed for path ${normalizedPath}: ${initRes.stderr}`, {
       status: 200,
       authRequired: false,
-      endpoint: buildBoxEndpoint(cfg, "/files"),
-      body: JSON.stringify(data),
+      endpoint: buildBoxEndpoint(cfg, "/exec"),
+      body: initRes.stderr,
+      code: "HTTP_ERROR",
+    });
+  }
+  const chunkSize = 24_000;
+  let lastStep = initRes.step;
+  for (let i = 0; i < contentBase64.length; i += chunkSize) {
+    const chunk = contentBase64.slice(i, i + chunkSize);
+    const appendRes = await sporeExec(cfg, `printf '%s' '${chunk}' >> ${quotedPath}.b64`);
+    if (!appendRes.ok) {
+      throw new SporeError(`Spore write chunk failed for path ${normalizedPath}: ${appendRes.stderr}`, {
+        status: 200,
+        authRequired: false,
+        endpoint: buildBoxEndpoint(cfg, "/exec"),
+        body: appendRes.stderr,
+        code: "HTTP_ERROR",
+      });
+    }
+    lastStep = appendRes.step ?? lastStep;
+  }
+  const decodeRes = await sporeExec(cfg, `base64 -d ${quotedPath}.b64 > ${quotedPath} && rm -f ${quotedPath}.b64`);
+  if (!decodeRes.ok) {
+    throw new SporeError(`Spore write decode failed for path ${normalizedPath}: ${decodeRes.stderr}`, {
+      status: 200,
+      authRequired: false,
+      endpoint: buildBoxEndpoint(cfg, "/exec"),
+      body: decodeRes.stderr,
       code: "HTTP_ERROR",
     });
   }
@@ -389,7 +410,7 @@ export async function sporeWriteFile(
     ok: true,
     path: normalizedPath,
     bytesWritten: payload.byteLength,
-    step: asFiniteNumberOrNull(data.step),
+    step: decodeRes.step ?? lastStep,
     authRequired: false,
   };
 }
