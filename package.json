@@ -1,0 +1,13 @@
+{
+  "name": "firstlight",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "spock": "spock test specs/",
+    "domain:typecheck": "cd domain && npm run typecheck",
+    "domain:test": "cd domain && npm test",
+    "verify:traces": "bun scripts/verify-traces.ts",
+    "workbench": "bun workbench/server.ts"
+  }
+}

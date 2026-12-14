@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "laws": [
+    "No claim without evidence.",
+    "No evidence without provenance.",
+    "No trusted instrument without calibration.",
+    "No verified discovery without independent challenge and reproduction.",
+    "No optimization victory obtained by moving the measurement boundary."
+  ],
+  "protectedFiles": [
+    "golden-paths.json",
+    "AGENTS.md",
+    "specs/investigation_lifecycle.spock",
+    "specs/instrument_calibration.spock",
+    "specs/experiment_execution.spock",
+    "specs/discovery_frontier.spock",
+    "scripts/verify-traces.ts"
+  ],
+  "paths": [
+    {
+      "id": "GP01",
+      "name": "Ask a question",
+      "spec": "specs/investigation_lifecycle.spock",
+      "domain": "domain/src/Investigation/Investigation.aggregate.ts",
+      "ownerFiles": [
+        "src/investigation.ts"
+      ]
+    },
+    {
+      "id": "GP02",
+      "name": "Observe a system",
+      "spec": "specs/investigation_lifecycle.spock",
+      "domain": "domain/src/Investigation/Investigation.aggregate.ts",
+      "ownerFiles": [
+        "src/investigation.ts"
+      ]
+    },
+    {
+      "id": "GP03",
+      "name": "Build a missing instrument",
+      "spec": "specs/instrument_calibration.spock",
+      "domain": "domain/src/Instrument/Instrument.aggregate.ts",
+      "ownerFiles": [
+        "src/instrument.ts"
+      ]
+    },
+    {
+      "id": "GP04",
+      "name": "Discover a hypothesis",
+      "spec": "specs/investigation_lifecycle.spock",
+      "domain": "domain/src/Investigation/Investigation.aggregate.ts",
+      "ownerFiles": [
+        "src/investigation.ts"
+      ]
+    },
+    {
+      "id": "GP05",
+      "name": "Fork reality",
+      "spec": "specs/experiment_execution.spock",
+      "domain": "domain/src/ExperimentTrial/ExperimentTrial.aggregate.ts",
+      "ownerFiles": [
+        "src/spore-adapter.ts"
+      ]
+    },
+    {
+      "id": "GP06",
+      "name": "Conduct an experiment",
+      "spec": "specs/experiment_execution.spock",
+      "domain": "domain/src/ExperimentTrial/ExperimentTrial.aggregate.ts",
+      "ownerFiles": [
+        "src/assay-adapter.ts"
+      ]
+    },
+    {
+      "id": "GP07",
+      "name": "Eliminate an operation",
+      "spec": "specs/experiment_execution.spock",
+      "domain": "domain/src/ExperimentTrial/ExperimentTrial.aggregate.ts",
+      "ownerFiles": [
+        "src/lifecycle.ts"
+      ]
+    },
+    {
+      "id": "GP08",
+      "name": "Detect displaced work",
+      "spec": "specs/experiment_execution.spock",
+      "domain": "domain/src/ExperimentTrial/ExperimentTrial.aggregate.ts",
+      "ownerFiles": [
+        "src/lifecycle.ts"
+      ]
+    },
+    {
+      "id": "GP09",
+      "name": "Falsify a finding",
+      "spec": "specs/discovery_frontier.spock",
+      "domain": "domain/src/DiscoveryLedger/DiscoveryLedger.aggregate.ts",
+      "ownerFiles": [
+        "src/ledger.ts"
+      ]
+    },
+    {
+      "id": "GP10",
+      "name": "Reproduce a finding",
+      "spec": "specs/discovery_frontier.spock",
+      "domain": "domain/src/DiscoveryLedger/DiscoveryLedger.aggregate.ts",
+      "ownerFiles": [
+        "src/ledger.ts"
+      ]
+    },
+    {
+      "id": "GP11",
+      "name": "Advance the frontier",
+      "spec": "specs/discovery_frontier.spock",
+      "domain": "domain/src/DiscoveryLedger/DiscoveryLedger.aggregate.ts",
+      "ownerFiles": [
+        "src/ledger.ts"
+      ]
+    },
+    {
+      "id": "GP12",
+      "name": "Preserve negative knowledge",
+      "spec": "specs/investigation_lifecycle.spock",
+      "domain": "domain/src/Investigation/Investigation.aggregate.ts",
+      "ownerFiles": [
+        "src/investigation.ts"
+      ]
+    },
+    {
+      "id": "GP13",
+      "name": "Improve the instrument",
+      "spec": "specs/instrument_calibration.spock",
+      "domain": "domain/src/Instrument/Instrument.aggregate.ts",
+      "ownerFiles": [
+        "src/instrument.ts"
+      ]
+    },
+    {
+      "id": "GP14",
+      "name": "Improve the substrate",
+      "spec": "specs/discovery_frontier.spock",
+      "domain": "domain/src/DiscoveryLedger/DiscoveryLedger.aggregate.ts",
+      "ownerFiles": [
+        "src/ledger.ts"
+      ]
+    },
+    {
+      "id": "GP15",
+      "name": "Recover interrupted research",
+      "spec": "specs/experiment_execution.spock",
+      "domain": "domain/src/ExperimentTrial/ExperimentTrial.aggregate.ts",
+      "ownerFiles": [
+        "src/assay-adapter.ts"
+      ]
+    },
+    {
+      "id": "GP16",
+      "name": "Respect research budgets",
+      "spec": "specs/experiment_execution.spock",
+      "domain": "domain/src/ExperimentTrial/ExperimentTrial.aggregate.ts",
+      "ownerFiles": [
+        "src/assay-adapter.ts"
+      ]
+    },
+    {
+      "id": "GP17",
+      "name": "Explain a discovery",
+      "spec": "specs/discovery_frontier.spock",
+      "domain": "domain/src/DiscoveryLedger/DiscoveryLedger.aggregate.ts",
+      "ownerFiles": [
+        "workbench/server.ts"
+      ]
+    },
+    {
+      "id": "GP18",
+      "name": "Moonclimb termlab",
+      "spec": "specs/discovery_frontier.spock",
+      "domain": "domain/src/DiscoveryLedger/DiscoveryLedger.aggregate.ts",
+      "ownerFiles": [
+        "bench/moonclimb.ts"
+      ]
+    }
+  ]
+}

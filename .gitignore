@@ -1,0 +1,4 @@
+node_modules/
+domain/node_modules/
+.spock-cache/
+*.log
