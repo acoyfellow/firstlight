@@ -5,9 +5,17 @@
   "type": "module",
   "scripts": {
     "spock": "spock test specs/",
-    "domain:typecheck": "cd domain && npm run typecheck",
-    "domain:test": "cd domain && npm test",
+    "domain:typecheck": "tsc -p domain/tsconfig.json --noEmit",
+    "domain:test": "vitest run domain/test",
     "verify:traces": "bun scripts/verify-traces.ts",
     "workbench": "bun workbench/server.ts"
+  },
+  "dependencies": {
+    "@alchemy.run/domain": "2.0.0-beta.88",
+    "effect": "~4.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
   }
 }
