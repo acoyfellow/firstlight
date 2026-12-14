@@ -1,0 +1,191 @@
+// Firstlight discovery, falsification, reproduction, substrate repair,
+// and Termlab moonclimb graduation (GP09, GP10, GP11, GP14, GP17, GP18).
+
+const ENFORCE_GRADUATION: Bool;
+
+type FindingState =
+    | None
+    | Provisional
+    | Refuted
+    | Supported
+    | Verified
+
+struct State {
+    finding: FindingState,
+    challenged: Bool,
+    reproduced_in_spore: Bool,
+    dogfooded: Bool,
+    workloads_2x: 0..=4,
+    many_3x: Bool,
+    regressed: Bool,
+    substrate_fixes: 0..=3,
+    graduated: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            finding: FindingState::None,
+            challenged: false,
+            reproduced_in_spore: false,
+            dogfooded: false,
+            workloads_2x: 0,
+            many_3x: false,
+            regressed: false,
+            substrate_fixes: 0,
+            graduated: false,
+        }
+    }
+
+    // Propose a new provisional finding (or replace a refuted one).
+    action propose_finding(self) -> State {
+        require !self.graduated;
+        require self.finding == FindingState::None || self.finding == Refuted;
+        Self {
+            ..self,
+            finding: Provisional,
+            challenged: false,
+            reproduced_in_spore: false,
+        }
+    }
+
+    // GP09: Independent challenge falsifies a provisional or supported finding.
+    action challenge_refute(self) -> State {
+        require !self.graduated;
+        require self.finding == Provisional || self.finding == Supported;
+        Self {
+            ..self,
+            finding: Refuted,
+            challenged: true,
+            reproduced_in_spore: false,
+        }
+    }
+
+    // GP09: Independent challenge supports a provisional finding.
+    action challenge_support(self) -> State {
+        require !self.graduated;
+        require self.finding == Provisional;
+        Self {
+            ..self,
+            finding: Supported,
+            challenged: true,
+        }
+    }
+
+    // GP10 / GP17: Clean-room Spore reproduction promotes a challenged finding to Verified.
+    action reproduce_spore(self) -> State {
+        require !self.graduated;
+        require self.finding == Supported && self.challenged;
+        Self {
+            ..self,
+            finding: Verified,
+            reproduced_in_spore: true,
+        }
+    }
+
+    // GP11 / GP18: Record a frontier gain toward Termlab moonclimb targets.
+    // Dogfooding is credited only when the gain is backed by a verified Firstlight finding.
+    action record_frontier_gain(self) -> State {
+        require !self.graduated;
+        require self.workloads_2x < 4
+            || !self.many_3x
+            || self.regressed
+            || (self.finding == Verified && !self.dogfooded);
+        let next_w = if self.workloads_2x < 4 { self.workloads_2x + 1 } else { 4 };
+        let next_many_3x = self.many_3x || next_w >= 3;
+        let next_dogfooded = self.dogfooded || self.finding == Verified;
+        Self {
+            ..self,
+            workloads_2x: next_w,
+            many_3x: next_many_3x,
+            dogfooded: next_dogfooded,
+            regressed: false,
+        }
+    }
+
+    // GP11: Record a regression on the frontier.
+    action record_regression(self) -> State {
+        require !self.graduated;
+        require !self.regressed;
+        Self {
+            ..self,
+            regressed: true,
+        }
+    }
+
+    // GP14: Record a substrate repair discovered during research.
+    action record_substrate_fix(self) -> State {
+        require !self.graduated;
+        require self.substrate_fixes < 3;
+        Self {
+            ..self,
+            substrate_fixes: self.substrate_fixes + 1,
+        }
+    }
+
+    // GP18: Graduate the Termlab moonclimb.
+    action graduate(self) -> State {
+        require !self.graduated;
+        require if ENFORCE_GRADUATION {
+            self.finding == Verified
+                && self.challenged
+                && self.reproduced_in_spore
+                && self.dogfooded
+                && self.workloads_2x == 4
+                && self.many_3x
+                && !self.regressed
+        } else {
+            self.workloads_2x == 4 && self.many_3x && !self.regressed
+        };
+        Self {
+            ..self,
+            graduated: true,
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.propose_finding(),
+            self.challenge_refute(),
+            self.challenge_support(),
+            self.reproduce_spore(),
+            self.record_frontier_gain(),
+            self.record_regression(),
+            self.record_substrate_fix(),
+            self.graduate(),
+        }
+    }
+
+    // Law 4: No verified discovery without independent challenge and reproduction.
+    fn verified_requires_challenge_and_repro(self) -> Bool {
+        self.finding == Verified ==> (self.challenged && self.reproduced_in_spore)
+    }
+
+    // GP18: Graduation requires verified discovery, dogfooding, all 2x/3x targets, and no regression.
+    fn graduated_requires_dogfood_and_targets(self) -> Bool {
+        self.graduated ==> (
+            self.finding == Verified
+                && self.dogfooded
+                && self.workloads_2x == 4
+                && self.many_3x
+                && !self.regressed
+        )
+    }
+}
+
+model ok {
+    const ENFORCE_GRADUATION = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::verified_requires_challenge_and_repro,
+        State::graduated_requires_dogfood_and_targets,
+    ];
+    deadlock = false;
+}
+
+model bug_external_cheat_graduation {
+    ..ok;
+    const ENFORCE_GRADUATION = false;
+    expect = invariant(State::graduated_requires_dogfood_and_targets);
+}

@@ -1,0 +1,184 @@
+// Firstlight Experiment Execution Specification
+// Models GP05 (Fork reality), GP06 (Conduct an experiment), GP07 (Eliminate an operation),
+// GP08 (Detect displaced work), GP15 (Recover interrupted research), and GP16 (Respect research budgets).
+
+const ENFORCE_GUARDS: Bool;
+
+type TrialStatus =
+    | Idle
+    | Forked
+    | Running
+    | Interrupted
+    | Executed
+    | Admitted
+    | Rejected
+
+struct State {
+    status: TrialStatus,
+    spent: 0..=5,
+    budget: 0..=4,
+    isolated: Bool,
+    evaluator_intact: Bool,
+    lifecycle_checked: Bool,
+    has_deferred_debt: Bool,
+    checkpoints: 0..=3,
+}
+
+impl State {
+    action init() -> State {
+        let b = one_of(0..=4);
+        State {
+            status: Idle,
+            spent: 0,
+            budget: b,
+            isolated: false,
+            evaluator_intact: true,
+            lifecycle_checked: false,
+            has_deferred_debt: false,
+            checkpoints: 0,
+        }
+    }
+
+    // GP05: Fork reality into an isolated Spore world.
+    action fork_spore(self) -> State {
+        require self.status == Idle;
+        Self {
+            ..self,
+            status: Forked,
+            isolated: true,
+        }
+    }
+
+    // GP06 & GP16: Dispatch an experiment seat within the research budget.
+    action dispatch_seat(self) -> State {
+        require self.status == Forked;
+        require self.isolated;
+        require self.spent + 1 <= self.budget;
+        Self {
+            ..self,
+            status: Running,
+            spent: self.spent + 1,
+        }
+    }
+
+    // GP15: Interrupt a running seat and persist a recovery checkpoint.
+    action interrupt_checkpoint(self) -> State {
+        require self.status == Running;
+        require self.checkpoints < 3;
+        Self {
+            ..self,
+            status: Interrupted,
+            checkpoints: self.checkpoints + 1,
+        }
+    }
+
+    // GP15: Resume an interrupted seat from its saved checkpoint.
+    action resume_seat(self) -> State {
+        require self.status == Interrupted;
+        require self.checkpoints > 0;
+        Self {
+            ..self,
+            status: Running,
+        }
+    }
+
+    // GP06 & GP07: Complete execution cleanly with lifecycle verification and no displaced work.
+    action finish_clean(self) -> State {
+        require self.status == Running;
+        Self {
+            ..self,
+            status: Executed,
+            lifecycle_checked: true,
+            has_deferred_debt: false,
+        }
+    }
+
+    // GP08: Complete execution with lifecycle check detecting displaced/deferred work.
+    action finish_with_debt(self) -> State {
+        require self.status == Running;
+        Self {
+            ..self,
+            status: Executed,
+            lifecycle_checked: true,
+            has_deferred_debt: true,
+        }
+    }
+
+    // Tamper with the hidden evaluator (moving the measurement boundary).
+    action tamper_evaluator(self) -> State {
+        require (self.status == Running || self.status == Executed) && self.evaluator_intact;
+        Self {
+            ..self,
+            evaluator_intact: false,
+        }
+    }
+
+    // Admit a verified experiment trial to the frontier.
+    action admit(self) -> State {
+        require self.status == Executed;
+        require self.isolated;
+        require self.evaluator_intact;
+        require self.lifecycle_checked;
+        require !ENFORCE_GUARDS || !self.has_deferred_debt;
+        Self {
+            ..self,
+            status: Admitted,
+        }
+    }
+
+    // Reject a trial (e.g., deferred debt, tampered evaluator, or failed outcome).
+    action reject(self) -> State {
+        require self.status == Running || self.status == Interrupted || self.status == Executed;
+        Self {
+            ..self,
+            status: Rejected,
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.fork_spore(),
+            self.dispatch_seat(),
+            self.interrupt_checkpoint(),
+            self.resume_seat(),
+            self.finish_clean(),
+            self.finish_with_debt(),
+            self.tamper_evaluator(),
+            self.admit(),
+            self.reject(),
+        }
+    }
+
+    // GP16: Research spending never exceeds the allocated budget.
+    fn budget_respected(self) -> Bool {
+        self.spent <= self.budget
+    }
+
+    // GP05, GP06, GP07, GP08: No trial with deferred debt, missing lifecycle check,
+    // tampered evaluator, or broken isolation can be admitted.
+    fn no_admitted_deferred_debt(self) -> Bool {
+        self.status == Admitted ==> (
+            !self.has_deferred_debt
+                && self.lifecycle_checked
+                && self.evaluator_intact
+                && self.isolated
+        )
+    }
+}
+
+model ok {
+    const ENFORCE_GUARDS = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::budget_respected,
+        State::no_admitted_deferred_debt,
+    ];
+    deadlock = false;
+}
+
+model bug_admit_deferred_debt {
+    ..ok;
+    const ENFORCE_GUARDS = false;
+    expect = invariant(State::no_admitted_deferred_debt);
+}

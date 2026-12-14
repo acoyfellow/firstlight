@@ -1,0 +1,145 @@
+// Firstlight Instrument Calibration Lifecycle (GP03, GP13)
+//
+// Law: No trusted instrument without calibration.
+// Rule: Never represent a Blocked or unavailable measurement as 0.
+
+const ENFORCE_CALIBRATION: Bool;
+
+type InstStatus =
+    | Proposed
+    | Calibrated
+    | Active
+    | Invalidated
+    | Superseded
+
+struct State {
+    status: InstStatus,
+    planted_detected: Bool,
+    blocked_as_zero: Bool,
+    findings_trusted: Bool,
+    version: 1..=3,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            status: Proposed,
+            planted_detected: false,
+            blocked_as_zero: false,
+            findings_trusted: false,
+            version: 1,
+        }
+    }
+
+    action calibrate_pass(self) -> State {
+        require self.status == Proposed || self.status == Superseded;
+        Self {
+            ..self,
+            status: Calibrated,
+            planted_detected: true,
+            findings_trusted: false,
+        }
+    }
+
+    action calibrate_fail(self) -> State {
+        require self.status == Proposed
+            || self.status == Calibrated
+            || self.status == Superseded;
+        Self {
+            ..self,
+            status: Proposed,
+            planted_detected: false,
+            findings_trusted: false,
+        }
+    }
+
+    action activate(self) -> State {
+        if ENFORCE_CALIBRATION {
+            require self.status == Calibrated && self.planted_detected;
+            Self {
+                ..self,
+                status: Active,
+                findings_trusted: true,
+            }
+        } else {
+            require self.status == Proposed
+                || (self.status == Calibrated && self.planted_detected);
+            Self {
+                ..self,
+                status: Active,
+                findings_trusted: true,
+            }
+        }
+    }
+
+    action record_blocked(self) -> State {
+        require self.status == Active;
+        Self {
+            ..self,
+            blocked_as_zero: false,
+        }
+    }
+
+    action miss_planted_regression(self) -> State {
+        require self.status == Active;
+        Self {
+            ..self,
+            status: Invalidated,
+            planted_detected: false,
+            findings_trusted: false,
+        }
+    }
+
+    action supersede(self) -> State {
+        require (self.status == Active || self.status == Invalidated)
+            && self.version < 3;
+        Self {
+            ..self,
+            status: Superseded,
+            planted_detected: false,
+            findings_trusted: false,
+            version: self.version + 1,
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.calibrate_pass(),
+            self.calibrate_fail(),
+            self.activate(),
+            self.record_blocked(),
+            self.miss_planted_regression(),
+            self.supersede(),
+        }
+    }
+
+    fn active_implies_calibrated(self) -> Bool {
+        self.status == Active ==> self.planted_detected
+    }
+
+    fn blocked_never_zero(self) -> Bool {
+        !self.blocked_as_zero
+    }
+
+    fn invalidated_never_trusted(self) -> Bool {
+        self.status == Invalidated ==> !self.findings_trusted
+    }
+}
+
+model ok {
+    const ENFORCE_CALIBRATION = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::active_implies_calibrated,
+        State::blocked_never_zero,
+        State::invalidated_never_trusted,
+    ];
+    deadlock = false;
+}
+
+model bug_uncalibrated_active {
+    ..ok;
+    const ENFORCE_CALIBRATION = false;
+    expect = invariant(State::active_implies_calibrated);
+}

@@ -1,0 +1,152 @@
+// Firstlight Investigation Lifecycle (GP01, GP02, GP04, GP12)
+//
+// Formally models:
+// - GP01 Ask a question (Draft -> Specified)
+// - GP02 Observe a system (Specified -> BaselineFrozen with 7 rounds and provenance)
+// - GP04 Discover a hypothesis (BaselineFrozen/Investigating -> Investigating)
+// - GP12 Preserve negative knowledge (monotonic negative_findings)
+// - Laws: "No claim without evidence." "No evidence without provenance."
+
+const ENFORCE_EVIDENCE: Bool;
+
+type Phase =
+    | Draft
+    | Specified
+    | BaselineFrozen
+    | Investigating
+    | Resolved
+    | Refuted
+
+struct State {
+    phase: Phase,
+    has_provenance: Bool,
+    baseline_rounds: 0..=7,
+    hypotheses: 0..=3,
+    negative_findings: 0..=3,
+    evidence: 0..=3,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            phase: Draft,
+            has_provenance: false,
+            baseline_rounds: 0,
+            hypotheses: 0,
+            negative_findings: 0,
+            evidence: 0,
+        }
+    }
+
+    // GP01: Ask a question — transition from Draft to Specified.
+    action specify(self) -> State {
+        require self.phase == Draft;
+        Self { ..self, phase: Specified }
+    }
+
+    // GP02: Observe a system — freeze a 7-round baseline with provenance.
+    action freeze_baseline(self) -> State {
+        require self.phase == Specified;
+        Self {
+            ..self,
+            phase: BaselineFrozen,
+            has_provenance: true,
+            baseline_rounds: 7,
+        }
+    }
+
+    // GP04: Discover a hypothesis — enter or continue Investigating.
+    action add_hypothesis(self) -> State {
+        require (self.phase == BaselineFrozen || self.phase == Investigating)
+            && self.hypotheses < 3;
+        Self {
+            ..self,
+            phase: Investigating,
+            hypotheses: self.hypotheses + 1,
+        }
+    }
+
+    // Record provenance-backed evidence during an active investigation.
+    action record_evidence(self) -> State {
+        require self.phase == Investigating && self.evidence < 3;
+        Self {
+            ..self,
+            evidence: self.evidence + 1,
+        }
+    }
+
+    // GP12: Preserve negative knowledge — negative findings are monotonically retained.
+    action record_negative(self) -> State {
+        require self.phase == Investigating && self.negative_findings < 3;
+        Self {
+            ..self,
+            negative_findings: self.negative_findings + 1,
+        }
+    }
+
+    // Conclude an investigation as Resolved.
+    // When ENFORCE_EVIDENCE is true, requires active investigation, provenance,
+    // a full 7-round baseline, at least one hypothesis, and supporting evidence.
+    // When false, permits resolving directly from Draft/Specified without evidence.
+    action resolve(self) -> State {
+        require if ENFORCE_EVIDENCE {
+            self.phase == Investigating
+                && self.has_provenance
+                && self.baseline_rounds == 7
+                && self.hypotheses > 0
+                && self.evidence > 0
+        } else {
+            self.phase == Draft
+                || self.phase == Specified
+                || self.phase == Investigating
+        };
+        Self { ..self, phase: Resolved }
+    }
+
+    // Conclude an investigation as Refuted with provenance-backed evidence.
+    action refute(self) -> State {
+        require self.phase == Investigating
+            && self.has_provenance
+            && self.baseline_rounds == 7
+            && self.evidence > 0;
+        Self { ..self, phase: Refuted }
+    }
+
+    action next(self) -> State {
+        any {
+            self.specify(),
+            self.freeze_baseline(),
+            self.add_hypothesis(),
+            self.record_evidence(),
+            self.record_negative(),
+            self.resolve(),
+            self.refute(),
+        }
+    }
+
+    // Law: No claim without evidence; no evidence without provenance and a frozen 7-round baseline.
+    fn no_conclusion_without_evidence(self) -> Bool {
+        (self.phase == Resolved || self.phase == Refuted)
+            ==> (self.evidence > 0 && self.has_provenance && self.baseline_rounds == 7)
+    }
+
+    // GP12: Negative knowledge is never discarded once recorded.
+    fn negative_knowledge_retained(self, next: State) -> Bool {
+        self.negative_findings <= next.negative_findings
+    }
+}
+
+model ok {
+    const ENFORCE_EVIDENCE = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::no_conclusion_without_evidence];
+    step_properties = [State::negative_knowledge_retained];
+    deadlock = false;
+}
+
+model bug_unverified_conclusion {
+    ..ok;
+    const ENFORCE_EVIDENCE = false;
+    expect = invariant(State::no_conclusion_without_evidence);
+}
