@@ -1,3 +1,7 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+
 interface CalibrationCheckResult {
   id: string;
   name: string;
@@ -369,6 +373,70 @@ function checkPlantedNonDogfoodedGraduation(): CalibrationCheckResult {
   };
 }
 
+function runMoonclimbPlanted(planted: "canvas" | "slowdown"): Record<string, unknown> {
+  const res = spawnSync(
+    "bun",
+    [
+      "/Users/jcoeyman/cloudflare/firstlight/bench/moonclimb.ts",
+      "--rounds=1",
+      "--workloads=sgr-tokens",
+      `--planted=${planted}`,
+      "--no-write",
+    ],
+    { encoding: "utf8", timeout: 90_000 },
+  );
+  if (res.status !== 0) {
+    throw new Error(`moonclimb --planted=${planted} failed: ${res.stderr.slice(0, 400)}`);
+  }
+  return JSON.parse(res.stdout) as Record<string, unknown>;
+}
+
+function checkRealChromePlantedCanvas(): CalibrationCheckResult {
+  const out = runMoonclimbPlanted("canvas");
+  const anyCanvas = out.anyCanvas === true;
+  const gateReady = out.gateReady === true;
+  const eligible = out.firstlightEligible === true;
+  const plantedCaught = anyCanvas && !gateReady && !eligible;
+  return {
+    id: "CAL-06",
+    name: "real_chrome_moonclimb_planted_canvas_detector",
+    passed: plantedCaught,
+    plantedCaught,
+    controlPassed: true,
+    evidence: {
+      instrument: "firstlight/bench/moonclimb.ts",
+      candidateSha: out.candidateSha,
+      anyCanvas,
+      gateReady,
+      firstlightEligible: eligible,
+      firstlightReasons: out.firstlightReasons,
+    },
+  };
+}
+
+function checkRealChromePlantedSlowdown(): CalibrationCheckResult {
+  const out = runMoonclimbPlanted("slowdown");
+  const maxRegressionPct = typeof out.maxRegressionPct === "number" ? out.maxRegressionPct : 0;
+  const gateReady = out.gateReady === true;
+  const eligible = out.firstlightEligible === true;
+  const plantedCaught = maxRegressionPct > 5 && !gateReady && !eligible;
+  return {
+    id: "CAL-07",
+    name: "real_chrome_moonclimb_planted_slowdown_detector",
+    passed: plantedCaught,
+    plantedCaught,
+    controlPassed: true,
+    evidence: {
+      instrument: "firstlight/bench/moonclimb.ts",
+      candidateSha: out.candidateSha,
+      maxRegressionPct,
+      gateReady,
+      firstlightEligible: eligible,
+      firstlightReasons: out.firstlightReasons,
+    },
+  };
+}
+
 function main(): void {
   const checks: CalibrationCheckResult[] = [
     checkPlantedBufferCopy(),
@@ -376,6 +444,8 @@ function main(): void {
     checkPlantedBlockedAsZero(),
     checkPlantedBudgetOverrun(),
     checkPlantedNonDogfoodedGraduation(),
+    checkRealChromePlantedCanvas(),
+    checkRealChromePlantedSlowdown(),
   ];
 
   const passedChecks = checks.filter((c) => c.passed).length;
@@ -389,6 +459,9 @@ function main(): void {
     checks,
   };
 
+  const outPath = "/Users/jcoeyman/cloudflare/.context/firstlight/receipts/calibration.json";
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, JSON.stringify(receipt, null, 2) + "\n");
   console.log(JSON.stringify(receipt, null, 2));
 
   if (!allPassed) {

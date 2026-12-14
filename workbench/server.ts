@@ -243,7 +243,7 @@ function readReceipts(receiptsDir: string): ReceiptEntry[] {
       return [];
     }
     const files = readdirSync(receiptsDir)
-      .filter((name) => name.endsWith(".jsonl"))
+      .filter((name) => name.endsWith(".jsonl") || name.endsWith(".json"))
       .sort();
     const out: ReceiptEntry[] = [];
     for (const file of files) {
@@ -252,6 +252,34 @@ function readReceipts(receiptsDir: string): ReceiptEntry[] {
       try {
         content = readFileSync(fullPath, "utf8");
       } catch {
+        continue;
+      }
+      if (file.endsWith(".json")) {
+        const trimmed = content.trim();
+        if (trimmed.length === 0) {
+          continue;
+        }
+        let parsed: Record<string, unknown> | null = null;
+        try {
+          parsed = asRecord(JSON.parse(trimmed));
+        } catch {
+          parsed = null;
+        }
+        const fileStem = basename(file, ".json");
+        const timestamp =
+          asString(parsed?.timestamp) ??
+          asString(parsed?.calibratedAt) ??
+          asString(parsed?.recordedAt) ??
+          null;
+        out.push({
+          id: `${file}:1`,
+          file,
+          line: 1,
+          raw: trimmed,
+          parsed,
+          timestamp,
+          kind: asString(parsed?.kind) ?? fileStem,
+        });
         continue;
       }
       const lines = content.split(/\r?\n/);
@@ -356,6 +384,9 @@ function extractMoonclimb(receipts: ReceiptEntry[]): MoonclimbState {
     }
     const fileLower = entry.file.toLowerCase();
     const kindLower = entry.kind.toLowerCase();
+    if (fileLower === "termlab-verify.json") {
+      continue;
+    }
     const isMoonclimb =
       fileLower.includes("moonclimb") ||
       fileLower.includes("termlab") ||
@@ -380,6 +411,14 @@ function extractMoonclimb(receipts: ReceiptEntry[]): MoonclimbState {
     if (candVer) {
       candidateVersion = candVer;
     }
+    const candSha = asString(rec.candidateSha);
+    if (candSha) {
+      candidateVersion = candSha.slice(0, 12);
+    }
+    const baseSha = asString(rec.baselineSha);
+    if (baseSha) {
+      baselineVersion = `cloudterm@0.0.21 (${baseSha.slice(0, 12)})`;
+    }
 
     if (Array.isArray(rec.workloads)) {
       for (const item of rec.workloads) {
@@ -389,6 +428,20 @@ function extractMoonclimb(receipts: ReceiptEntry[]): MoonclimbState {
           workloadMap.set(parsedWorkload.id, parsedWorkload);
         }
       }
+    } else {
+      const wMap = asRecord(rec.workloads);
+      if (wMap) {
+        for (const [wlId, val] of Object.entries(wMap)) {
+          const wRec = asRecord(val);
+          if (!wRec) continue;
+          const parsedWorkload = parseWorkload({ id: wlId, name: wlId, ...wRec }, entry.file);
+          if (wlId === "many-1000" || wlId.includes("many-terminal") || wlId.includes("many_terminal")) {
+            manyTerminal = parsedWorkload;
+          } else {
+            workloadMap.set(parsedWorkload.id, parsedWorkload);
+          }
+        }
+      }
     }
 
     const manyRec = asRecord(rec.manyTerminal ?? rec.many_terminal);
@@ -396,10 +449,14 @@ function extractMoonclimb(receipts: ReceiptEntry[]): MoonclimbState {
       manyTerminal = parseWorkload({ id: "many-terminal", name: "Many-Terminal", ...manyRec }, entry.file);
     }
 
-    if (!Array.isArray(rec.workloads) && !manyRec) {
+    if (!Array.isArray(rec.workloads) && !asRecord(rec.workloads) && !manyRec) {
       const parsedWorkload = parseWorkload(rec, entry.file);
       const idLower = parsedWorkload.id.toLowerCase();
-      if (idLower.includes("many-terminal") || idLower.includes("many_terminal")) {
+      if (
+        idLower === "many-1000" ||
+        idLower.includes("many-terminal") ||
+        idLower.includes("many_terminal")
+      ) {
         manyTerminal = parsedWorkload;
       } else if (parsedWorkload.id !== "unknown") {
         workloadMap.set(parsedWorkload.id, parsedWorkload);
@@ -413,15 +470,22 @@ function extractMoonclimb(receipts: ReceiptEntry[]): MoonclimbState {
   ).length;
   const manyTerminal3x =
     manyTerminal !== null && typeof manyTerminal.speedup === "number" && manyTerminal.speedup >= 3;
+  const summaryEntry = receipts.find((e) => e.file === "moonclimb-summary.json")?.parsed ?? null;
   const regressed =
-    workloads.some(
-      (w) =>
-        w.status === "REGRESSED" ||
-        (typeof w.speedup === "number" && w.speedup < 1)
-    ) ||
-    (manyTerminal !== null &&
-      (manyTerminal.status === "REGRESSED" ||
-        (typeof manyTerminal.speedup === "number" && manyTerminal.speedup < 1)));
+    summaryEntry && typeof summaryEntry.maxRegressionPct === "number"
+      ? summaryEntry.maxRegressionPct > 5 || summaryEntry.anyCanvas === true || summaryEntry.allTextInDom === false
+      : workloads.some(
+          (w) =>
+            w.status === "REGRESSED" ||
+            (typeof w.speedup === "number" && w.speedup < 1)
+        ) ||
+        (manyTerminal !== null &&
+          (manyTerminal.status === "REGRESSED" ||
+            (typeof manyTerminal.speedup === "number" && manyTerminal.speedup < 1)));
+  const graduated =
+    summaryEntry && typeof summaryEntry.gateReady === "boolean"
+      ? summaryEntry.gateReady
+      : workloads2xCount >= 4 && manyTerminal3x && !regressed;
 
   return {
     baselineVersion,
@@ -432,7 +496,7 @@ function extractMoonclimb(receipts: ReceiptEntry[]): MoonclimbState {
       workloads2xCount,
       manyTerminal3x,
       regressed,
-      graduated: workloads2xCount >= 4 && manyTerminal3x && !regressed,
+      graduated,
       evidenceCount,
     },
   };
@@ -560,6 +624,27 @@ function extractCalibration(receipts: ReceiptEntry[]): CalibrationEntry[] {
       continue;
     }
     const rec = entry.parsed;
+    if (Array.isArray(rec.checks)) {
+      for (const item of rec.checks) {
+        const c = asRecord(item);
+        if (!c) continue;
+        const passed = asBoolean(c.passed) ?? false;
+        const plantedCaught = asBoolean(c.plantedCaught) ?? passed;
+        out.push({
+          id: asString(c.id) ?? entry.id,
+          instrument: asString(c.name) ?? "instrument",
+          status: passed ? "CALIBRATED" : "FAILED",
+          plantedRegression: asString(c.name) ?? null,
+          detected: plantedCaught,
+          blockedAsZeroViolation: false,
+          sourceFile: entry.file,
+          line: entry.line,
+          timestamp: entry.timestamp,
+          raw: c,
+        });
+      }
+      continue;
+    }
     out.push({
       id: asString(rec.id) ?? entry.id,
       instrument: asString(rec.instrument) ?? asString(rec.name) ?? "instrument",
@@ -594,6 +679,35 @@ function extractSubstrateFindings(receipts: ReceiptEntry[]): SubstrateFindingEnt
     }
     const fileLower = entry.file.toLowerCase();
     const kindLower = entry.kind.toLowerCase();
+    const rec = entry.parsed;
+    const substrateArr = Array.isArray(rec.substrateFixes)
+      ? rec.substrateFixes
+      : Array.isArray(rec.findingsAndSubstrateFixes)
+        ? rec.findingsAndSubstrateFixes.filter((item) => {
+            const s = asRecord(item);
+            const id = asString(s?.id) ?? "";
+            const kind = asString(s?.kind) ?? "";
+            return id.includes("SUBSTRATE") || kind.toLowerCase().includes("substrate");
+          })
+        : null;
+    if (substrateArr) {
+      for (const item of substrateArr) {
+        const s = asRecord(item);
+        if (!s) continue;
+        out.push({
+          id: asString(s.id) ?? entry.id,
+          target: asString(s.repo) ?? asString(s.file) ?? "substrate",
+          title: asString(s.title) ?? asString(s.bug) ?? asString(s.fix) ?? "substrate fix",
+          status: asString(s.status)?.toUpperCase() ?? "FIXED",
+          impact: asString(s.summary) ?? asString(s.verified) ?? asString(s.fix) ?? "",
+          sourceFile: entry.file,
+          line: entry.line,
+          timestamp: entry.timestamp,
+          raw: s,
+        });
+      }
+      continue;
+    }
     const isSubstrate =
       fileLower.includes("substrate") ||
       fileLower.includes("assay") ||
@@ -604,7 +718,6 @@ function extractSubstrateFindings(receipts: ReceiptEntry[]): SubstrateFindingEnt
     if (!isSubstrate) {
       continue;
     }
-    const rec = entry.parsed;
     out.push({
       id: asString(rec.id) ?? entry.id,
       target: asString(rec.target) ?? asString(rec.component) ?? asString(rec.substrate) ?? "substrate",
@@ -637,8 +750,10 @@ function buildState(): WorkbenchState {
     receipts,
     findings,
     calibration,
+    calibrationsCount: calibration.length,
     moonclimb,
     substrateFindings,
+    substrateFindingsCount: substrateFindings.length,
     receiptsDir,
     updatedAt: new Date().toISOString(),
   };

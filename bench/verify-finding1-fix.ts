@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { Grid as BaseGrid } from "../../.context/firstlight/wt-baseline/src/grid.ts";
 import { DEFAULT_ATTR as BASE_ATTR } from "../../.context/firstlight/wt-baseline/src/parser.ts";
@@ -120,10 +121,14 @@ const summarize = (runs: any[]) => ({
 
 const baseline = summarize(baseRuns);
 const candidate = summarize(candRuns);
+const gitSha = (dir: string) =>
+  spawnSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim();
 const receipt = {
   findingId: "FL-FINDING-001",
   status: "RESOLVED",
   timestamp: new Date().toISOString(),
+  baselineSha: gitSha("/Users/jcoeyman/cloudflare/.context/firstlight/wt-baseline"),
+  candidateSha: gitSha("/Users/jcoeyman/cloudflare/.context/firstlight/wt-candidate"),
   rounds: 7,
   baseline,
   candidate,

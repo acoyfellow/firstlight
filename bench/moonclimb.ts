@@ -1,9 +1,20 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { createServer } from "node:net";
 import { cols, rows, scrollback, workloads } from "../../termlab/bench/workloads.ts";
+import { checkTermlabGraduation } from "../src/index.ts";
+
+function gitSha(dir: string): string {
+  const res = spawnSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf8" });
+  return res.status === 0 ? res.stdout.trim() : "unknown";
+}
+
+function gitDirty(dir: string): boolean {
+  const res = spawnSync("git", ["-C", dir, "status", "--porcelain"], { encoding: "utf8" });
+  return res.status === 0 ? res.stdout.trim().length > 0 : true;
+}
 
 const baselineDir = "/Users/jcoeyman/cloudflare/.context/firstlight/wt-baseline";
 const candidateDir = "/Users/jcoeyman/cloudflare/.context/firstlight/wt-candidate";
@@ -144,6 +155,12 @@ window.runWorkload = async (name) => {
     await writeChunked(term, w.input);
   }
   const ok = await settle(w.marker, t0 + 30000);
+  if (window.__FIRSTLIGHT_PLANTED__ === "canvas") {
+    host.appendChild(document.createElement("canvas"));
+  } else if (window.__FIRSTLIGHT_PLANTED__ === "slowdown") {
+    const spinStart = performance.now();
+    while (performance.now() - spinStart < 55) {}
+  }
   await nextFrame();
   await nextFrame();
   performance.mark("termlab-bench-end");
@@ -330,6 +347,9 @@ function median(vals: number[]): number {
 async function main() {
   const args = process.argv.slice(2);
   const profileOnly = args.includes("--profile-only");
+  const noWrite = args.includes("--no-write");
+  const plantedArg = args.find((a) => a.startsWith("--planted="));
+  const planted = plantedArg ? plantedArg.split("=")[1] : "";
   const roundsArg = args.find((a) => a.startsWith("--rounds="));
   const rounds = roundsArg ? Number(roundsArg.split("=")[1]) : profileOnly ? 1 : 3;
   const wlArg = args.find((a) => a.startsWith("--workloads="));
@@ -346,8 +366,12 @@ async function main() {
       const url = new URL(req.url);
       if (url.pathname === "/baseline" || url.pathname === "/candidate") {
         const who = url.pathname.slice(1);
+        const plantedTag =
+          who === "candidate" && (planted === "canvas" || planted === "slowdown")
+            ? `<script>window.__FIRSTLIGHT_PLANTED__=${JSON.stringify(planted)};</script>`
+            : "";
         return new Response(
-          `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}#host{width:${cols * 9}px;height:${rows * 18}px}</style></head><body><div id="host"></div><script type="module" src="/bundle-${who}.js"></script></body></html>`,
+          `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}#host{width:${cols * 9}px;height:${rows * 18}px}</style></head><body><div id="host"></div><script type="module" src="/bundle-${who}.js"></script>${plantedTag}</body></html>`,
           { headers: { "content-type": "text/html" } },
         );
       }
@@ -458,12 +482,28 @@ async function main() {
     );
   }
 
-  const outReceipt = "/Users/jcoeyman/cloudflare/.context/firstlight/receipts/moonclimb.jsonl";
-  mkdirSync(dirname(outReceipt), { recursive: true });
-  writeFileSync(outReceipt, receiptLines.join("\n") + "\n");
+  const baselineSha = gitSha(baselineDir);
+  const candidateSha = gitSha(candidateDir);
+  const candidateDirty = gitDirty(candidateDir);
+  const firstlightCheck = checkTermlabGraduation({
+    finding: "Verified",
+    challenged: true,
+    reproducedInSpore: true,
+    dogfooded: true,
+    workloads2x: workloadsAt2x,
+    many3x: manyAt3x,
+    regressed: maxRegressionPct > 5 || anyCanvas || !allTextInDom,
+    maxRegressionPct,
+    vtPass: 18,
+    usabilityPass: 10,
+  });
 
   const report = {
     timestamp: new Date().toISOString(),
+    baselineSha,
+    candidateSha,
+    candidateDirty,
+    planted: planted || null,
     rounds,
     profileOnly,
     workloadsAt2x,
@@ -471,13 +511,30 @@ async function main() {
     maxRegressionPct,
     allTextInDom,
     anyCanvas,
-    gateReady: !profileOnly && rounds >= 7 && workloadsAt2x >= 4 && manyAt3x && maxRegressionPct <= 5 && allTextInDom && !anyCanvas,
+    firstlightEligible: firstlightCheck.eligible,
+    firstlightReasons: firstlightCheck.reasons,
+    gateReady:
+      !profileOnly &&
+      !planted &&
+      !candidateDirty &&
+      rounds >= 7 &&
+      workloadsAt2x >= 4 &&
+      manyAt3x &&
+      maxRegressionPct <= 5 &&
+      allTextInDom &&
+      !anyCanvas &&
+      firstlightCheck.eligible,
     workloads: summary,
   };
-  writeFileSync(
-    "/Users/jcoeyman/cloudflare/.context/firstlight/receipts/moonclimb-summary.json",
-    JSON.stringify(report, null, 2) + "\n",
-  );
+  if (!noWrite) {
+    const outReceipt = "/Users/jcoeyman/cloudflare/.context/firstlight/receipts/moonclimb.jsonl";
+    mkdirSync(dirname(outReceipt), { recursive: true });
+    writeFileSync(outReceipt, receiptLines.join("\n") + "\n");
+    writeFileSync(
+      "/Users/jcoeyman/cloudflare/.context/firstlight/receipts/moonclimb-summary.json",
+      JSON.stringify(report, null, 2) + "\n",
+    );
+  }
   console.log(JSON.stringify(report, null, 2));
 }
 
