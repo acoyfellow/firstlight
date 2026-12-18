@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Firstlight Brand</title>
+<link rel="icon" href="/brand/firstlight-favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --surface: #ffffff;
+    --soft: #f5f2eb;
+    --ink: #1b2430;
+    --ink-soft: #4b5563;
+    --muted: #6b7280;
+    --border: #e6e2d8;
+    --sun: #e68a00;
+    --sun-bg: #fff6e5;
+    --sun-border: #f7d794;
+    --blue: #1d5fd1;
+    --green: #147448;
+    --red: #c4322b;
+    --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --shadow: 0 2px 10px rgba(27, 36, 48, 0.04), 0 12px 32px rgba(27, 36, 48, 0.04);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 48px 24px 92px; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 36px;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (max-width: 720px) { header { flex-wrap: wrap; } }
+  header h1 { font-size: 30px; font-weight: 800; margin: 0; letter-spacing: -0.025em; }
+  header p { margin: 6px 0 0; color: var(--ink-soft); font-size: 15.5px; }
+  header a { color: var(--blue); font-weight: 700; text-decoration: none; }
+  header a:hover { text-decoration: underline; }
+  code { font-family: var(--mono); font-size: 0.88em; background: var(--soft); padding: 2px 6px; border-radius: 6px; }
+  section { padding: 52px 0; border-bottom: 1px solid var(--border); }
+  section:last-of-type { border-bottom: 0; }
+  .eyebrow {
+    display: inline-block;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sun);
+    margin-bottom: 6px;
+  }
+  h2 { font-size: 26px; font-weight: 800; margin: 0 0 8px; letter-spacing: -0.02em; }
+  .lede { color: var(--ink-soft); margin: 0 0 26px; max-width: 66ch; font-size: 16.5px; }
+  .grid { display: grid; gap: 18px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 780px) { .g2, .g3, .g4 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .g2, .g3, .g4 { grid-template-columns: 1fr; } }
+  .tile {
+    border-radius: 20px;
+    padding: 36px 24px 44px;
+    display: grid;
+    place-items: center;
+    min-height: 210px;
+    position: relative;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .tile.paper { background: #ffffff; }
+  .tile.sun { background: #fff6e5; border-color: #f7d794; }
+  .tile.ink { background: #1b2430; border-color: #2c3849; }
+  .tile.amber { background: #f59e0b; border-color: #d97706; }
+  .tile small {
+    position: absolute;
+    left: 16px;
+    bottom: 12px;
+    font: 500 12px var(--mono);
+    color: var(--muted);
+  }
+  .tile.ink small { color: #94a3b8; }
+  .tile.amber small { color: #5c2d06; }
+  .tile img { max-width: 100%; height: auto; display: block; }
+  .clear { position: relative; display: inline-block; padding: 44px; }
+  .clear::before { content: ""; position: absolute; inset: 0; border: 1.5px dashed #1d5fd1; border-radius: 12px; }
+  .clear::after { content: ""; position: absolute; inset: 44px; border: 1px solid rgba(29, 95, 209, 0.35); }
+  .sizes { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; justify-content: center; }
+  .sizes figure { margin: 0; display: grid; gap: 8px; justify-items: center; }
+  figcaption { font: 500 12px var(--mono); color: var(--muted); }
+  .c { border-radius: 50%; }
+  .sq { border-radius: 28%; }
+  .rr { border-radius: 18%; }
+  .btab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #1b2430;
+    color: #ffffff;
+    padding: 9px 14px;
+    border-radius: 10px 10px 0 0;
+    width: 210px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .btab.l { background: #f5f2eb; color: #1b2430; border: 1px solid var(--border); border-bottom: 0; }
+  .big-sw {
+    border-radius: 18px;
+    padding: 22px;
+    min-height: 142px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    cursor: pointer;
+    border: 1px solid rgba(27, 36, 48, 0.08);
+    transition: transform 120ms ease;
+  }
+  .big-sw:hover { transform: translateY(-2px); }
+  .big-sw b { font-size: 17px; font-weight: 800; }
+  .big-sw span { font: 500 13px var(--mono); opacity: 0.86; }
+  .sw-list {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px 22px;
+  }
+  .sw {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .sw:last-child { border-bottom: 0; }
+  .sw i { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(27, 36, 48, 0.14); }
+  .sw b { font-weight: 700; font-size: 14.5px; }
+  .sw span { font: 500 13px var(--mono); color: var(--muted); }
+  .type-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 8px 24px;
+  }
+  .type-row {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 20px;
+    align-items: baseline;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .type-row:last-child { border-bottom: 0; }
+  .type-row > span { color: var(--muted); font: 500 12.5px var(--mono); }
+  @media (max-width: 640px) { .type-row { grid-template-columns: 1fr; gap: 6px; } }
+  .voice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+  @media (max-width: 680px) { .voice-grid { grid-template-columns: 1fr; } }
+  .voice-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+  }
+  .voice-card h3 { margin: 0 0 10px; font-size: 17px; font-weight: 800; }
+  .voice-card ul { margin: 0; padding-left: 18px; color: var(--ink-soft); display: grid; gap: 8px; font-size: 15px; }
+  .pat { min-height: 200px; }
+  .dont .tile { min-height: 175px; }
+  .dont .x { position: absolute; top: 12px; right: 14px; color: var(--red); font-weight: 800; font-size: 18px; }
+  .files-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 24px;
+    overflow-x: auto;
+  }
+  .files { width: 100%; border-collapse: collapse; }
+  .files td { padding: 12px 0; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 14.5px; }
+  .files tr:last-child td { border-bottom: 0; }
+  .files td:first-child { width: 340px; font-family: var(--mono); font-size: 13px; padding-right: 16px; }
+  .files a { color: var(--blue); font-weight: 600; text-decoration: none; }
+  .files a:hover { text-decoration: underline; }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--ink);
+    color: #ffffff;
+    padding: 12px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+    box-shadow: 0 10px 28px rgba(27, 36, 48, 0.25);
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Firstlight brand</h1>
+      <p>Logo, monochrome marks, icons, colour, type, voice, and tokens. Generated by <code>scripts/build-brand.mjs</code> · <a href="/">← Back to Firstlight</a></p>
+    </div>
+    <img src="/brand/firstlight-wordmark-light.svg" width="190" alt="Firstlight">
+  </header>
+
+  <section>
+    <span class="eyebrow">01 · Identity</span>
+    <h2>Mark &amp; lockups</h2>
+    <p class="lede">A rising sun breaking cleanly over a calm horizon inside an open observatory ring. Morning gold for clarity, calm ocean blue for steady depth, and friendly rounded strokes that stay legible from a 16 px browser tab to a museum wall.</p>
+    <div class="grid g2">
+      <div class="tile paper"><img src="/brand/firstlight-mark.svg" width="168" alt="Firstlight mark on white"><small>firstlight-mark.svg · paper</small></div>
+      <div class="tile ink"><img src="/brand/firstlight-mark.svg" width="168" alt="Firstlight mark on slate"><small>firstlight-mark.svg · slate</small></div>
+      <div class="tile paper"><img src="/brand/firstlight-lockup-light.svg" width="420" alt="Firstlight lockup light"><small>firstlight-lockup-light.svg</small></div>
+      <div class="tile ink"><img src="/brand/firstlight-lockup-dark.svg" width="420" alt="Firstlight lockup dark"><small>firstlight-lockup-dark.svg</small></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">02 · 1-Bit &amp; Stamps</span>
+    <h2>Black &amp; white (monochrome)</h2>
+    <p class="lede">The single-colour mark drops gradients and keeps the exact horizon, rising half-sun, and three reflection lines — built for receipts, laser etching, wax stamps, docs, and Customer 0 engraved plates.</p>
+    <div class="grid g3">
+      <div class="tile paper"><img src="/brand/firstlight-mark-bw-dark.svg" width="144" alt="Monochrome black"><small>firstlight-mark-bw-dark.svg</small></div>
+      <div class="tile ink"><img src="/brand/firstlight-mark-bw-light.svg" width="144" alt="Monochrome white"><small>firstlight-mark-bw-light.svg</small></div>
+      <div class="tile amber"><img src="/brand/firstlight-mark-bw-dark.svg" width="144" alt="Monochrome on sun gold"><small>firstlight-mark-mono.svg on gold</small></div>
+      <div class="tile paper"><img src="/brand/firstlight-mark-solid-dark.svg" width="144" alt="Solid dark badge"><small>firstlight-mark-solid-dark.svg</small></div>
+      <div class="tile ink"><img src="/brand/firstlight-mark-solid-light.svg" width="144" alt="Solid light badge"><small>firstlight-mark-solid-light.svg</small></div>
+      <div class="tile ink"><img src="/brand/firstlight-wordmark-mono-light.svg" width="240" alt="Monochrome wordmark"><small>firstlight-wordmark-mono-light.svg</small></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">03 · Geometry</span>
+    <h2>Construction</h2>
+    <p class="lede">Outer aperture ring at R = 184 u on a 512 × 512 grid, horizon pinned at y = +36 u (57% height), rising sun disc at r = 78 u, and five cardinal/diagonal rays aligned on 45° axes.</p>
+    <div class="tile paper" style="padding:18px"><img src="/brand/construction.svg" width="880" alt="Firstlight construction blueprint"></div>
+  </section>
+
+  <section>
+    <span class="eyebrow">04 · Scaling</span>
+    <h2>Clear space &amp; minimum size</h2>
+    <p class="lede">Keep clear breathing space equal to at least a quarter of the ring diameter around the mark. Use the full mark down to 24 px; at 16 px browser tabs, switch to <code>firstlight-favicon.svg</code> with bolder strokes.</p>
+    <div class="grid g2">
+      <div class="tile paper"><span class="clear"><img src="/brand/firstlight-mark.svg" width="136" alt=""></span><small>clear space: 0.25× diameter</small></div>
+      <div class="tile paper">
+        <div class="sizes">
+          <figure><img src="/brand/firstlight-mark.svg" width="112" alt=""><figcaption>112</figcaption></figure>
+          <figure><img src="/brand/firstlight-mark.svg" width="64" alt=""><figcaption>64</figcaption></figure>
+          <figure><img src="/brand/firstlight-mark.svg" width="32" alt=""><figcaption>32</figcaption></figure>
+          <figure><img src="/brand/firstlight-mark.svg" width="24" alt=""><figcaption>24 min</figcaption></figure>
+          <figure><img src="/brand/firstlight-favicon.svg" width="16" alt=""><figcaption>16</figcaption></figure>
+        </div>
+        <small>optical scale ladder</small>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">05 · Platforms</span>
+    <h2>App icons &amp; browser tabs</h2>
+    <p class="lede">Sunlit cream (<code>#FFF6E5</code>) is the default tile so Firstlight feels welcoming and calm on home screens and docks. The maskable icon scales the mark inside the central 72% safe zone.</p>
+    <div class="grid g4">
+      <div class="tile paper"><img src="/brand/firstlight-icon.svg" width="132" alt=""><small>firstlight-icon.svg</small></div>
+      <div class="tile paper"><img src="/brand/firstlight-icon-dark.svg" width="132" alt=""><small>firstlight-icon-dark.svg</small></div>
+      <div class="tile paper"><img src="/brand/firstlight-icon.svg" width="132" style="border-radius:22%" alt=""><small>apple-touch-icon</small></div>
+      <div class="tile paper"><img src="/brand/firstlight-icon-maskable.svg" width="132" alt=""><small>firstlight-icon-maskable.svg</small></div>
+    </div>
+    <div class="sizes" style="margin-top:26px">
+      <figure><img class="c" src="/brand/firstlight-icon-maskable.svg" width="84" alt=""><figcaption>circle</figcaption></figure>
+      <figure><img class="sq" src="/brand/firstlight-icon-maskable.svg" width="84" alt=""><figcaption>squircle</figcaption></figure>
+      <figure><img class="rr" src="/brand/firstlight-icon-maskable.svg" width="84" alt=""><figcaption>rounded</figcaption></figure>
+      <figure><img src="/brand/firstlight-icon.svg" width="48" style="border-radius:11px" alt=""><figcaption>48</figcaption></figure>
+      <figure><img src="/brand/firstlight-icon.svg" width="32" style="border-radius:7px" alt=""><figcaption>32</figcaption></figure>
+      <figure><div class="btab l"><img src="/brand/firstlight-favicon.svg" width="16" alt=""> Firstlight</div><figcaption>tab, light</figcaption></figure>
+      <figure><div class="btab"><img src="/brand/firstlight-favicon.svg" width="16" alt=""> Firstlight</div><figcaption>tab, dark</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">06 · Palette</span>
+    <h2>Colour (click any swatch to copy)</h2>
+    <p class="lede">Daylight-first and accessible for kids and elderly readers: warm morning paper, high-contrast soft slate ink, morning gold for focus, ocean blue for primary actions, meadow green for verified seals, and clear coral for caught cheats.</p>
+    <div class="grid g4" style="margin-bottom:22px">
+      <div class="big-sw" data-copy="#E68A00" style="background:#E68A00;color:#FFFFFF"><b>Firstlight Sun</b><span>#E68A00</span></div>
+      <div class="big-sw" data-copy="#1D5FD1" style="background:#1D5FD1;color:#FFFFFF"><b>Horizon Blue</b><span>#1D5FD1</span></div>
+      <div class="big-sw" data-copy="#147448" style="background:#147448;color:#FFFFFF"><b>Verified Meadow</b><span>#147448</span></div>
+      <div class="big-sw" data-copy="#1B2430" style="background:#1B2430;color:#FFFFFF"><b>Observatory Ink</b><span>#1B2430</span></div>
+    </div>
+    <div class="grid g2">
+      <div class="sw-list">
+        <h3 style="margin:0 0 10px;font-size:15px">Surfaces &amp; Ink (Light Default)</h3>
+        <div class="sw" data-copy="#FBFAF7"><i style="background:#FBFAF7"></i><b>Paper canvas</b><span>#FBFAF7</span></div>
+        <div class="sw" data-copy="#FFFFFF"><i style="background:#FFFFFF"></i><b>Card surface</b><span>#FFFFFF</span></div>
+        <div class="sw" data-copy="#F5F2EB"><i style="background:#F5F2EB"></i><b>Soft stone</b><span>#F5F2EB</span></div>
+        <div class="sw" data-copy="#E6E2D8"><i style="background:#E6E2D8"></i><b>Hairline border</b><span>#E6E2D8</span></div>
+        <div class="sw" data-copy="#1B2430"><i style="background:#1B2430"></i><b>Primary ink</b><span>#1B2430</span></div>
+        <div class="sw" data-copy="#4B5563"><i style="background:#4B5563"></i><b>Body secondary</b><span>#4B5563</span></div>
+      </div>
+      <div class="sw-list">
+        <h3 style="margin:0 0 10px;font-size:15px">Semantic Signals</h3>
+        <div class="sw" data-copy="#FFF6E5"><i style="background:#FFF6E5"></i><b>Sun wash</b><span>#FFF6E5</span></div>
+        <div class="sw" data-copy="#EEF4FF"><i style="background:#EEF4FF"></i><b>Action blue wash</b><span>#EEF4FF</span></div>
+        <div class="sw" data-copy="#147448"><i style="background:#147448"></i><b>Verified seal</b><span>#147448</span></div>
+        <div class="sw" data-copy="#E9F8F0"><i style="background:#E9F8F0"></i><b>Verified wash</b><span>#E9F8F0</span></div>
+        <div class="sw" data-copy="#C4322B"><i style="background:#C4322B"></i><b>Cheat caught</b><span>#C4322B</span></div>
+        <div class="sw" data-copy="#FEF0EF"><i style="background:#FEF0EF"></i><b>Caught wash</b><span>#FEF0EF</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">07 · Typography &amp; Voice</span>
+    <h2>Type &amp; plain-language principles</h2>
+    <p class="lede"><code>Plus Jakarta Sans</code> at a comfortable 18 px base size so anyone — from a 10-year-old to a 75-year-old — can read without squinting. <code>IBM Plex Mono</code> stays tucked inside optional engineer receipts.</p>
+    <div class="type-box">
+      <div class="type-row"><span>display 800 / 54</span><div style="font-size:36px;font-weight:800;letter-spacing:-0.03em;line-height:1.1">Give your AI agents a fair way to hunt bugs faster.</div></div>
+      <div class="type-row"><span>heading 800 / 28</span><div style="font-size:24px;font-weight:800;letter-spacing:-0.02em">Firstlight + Scout = Proactive Bug Hunters</div></div>
+      <div class="type-row"><span>body 400 / 18</span><div style="font-size:18px;color:var(--ink-soft)">Before an agent wastes twenty turns on a broken test, Firstlight checks its bug-finder in locked rooms and seals every try in ink.</div></div>
+      <div class="type-row"><span>button 700 / 17</span><div style="font-size:17px;font-weight:700;color:var(--blue)">Minimum 48–54 px tap targets · full pill radius</div></div>
+      <div class="type-row"><span>mono 500 / 13.5</span><div style="font:500 13.5px var(--mono)">POST https://firstlight.customer0.dev/api/attest → { "verdict": "VERIFIED" }</div></div>
+    </div>
+    <div class="voice-grid">
+      <div class="voice-card">
+        <h3>Write like this (plain &amp; honest)</h3>
+        <ul>
+          <li>"Check the test with a real mistake before trusting its score."</li>
+          <li>"Every turn runs in a fresh, empty locked room in random order."</li>
+          <li>"One sensor was unavailable — Firstlight writes Unavailable instead of 0."</li>
+        </ul>
+      </div>
+      <div class="voice-card">
+        <h3>Keep tucked behind "For engineers"</h3>
+        <ul>
+          <li>Cryptographic signatures (<code>Ed25519</code>, <code>entryHash</code>, <code>prevHash</code>)</li>
+          <li>Runtime flags (<code>env.LOADER</code>, <code>globalOutbound: null</code>)</li>
+          <li>Raw JSON receipts and rejection enum codes</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">08 · Surfaces</span>
+    <h2>Patterns</h2>
+    <p class="lede">Gentle dawn-ray, horizon-wave, and dot textures at 12–14% opacity for empty states, social cards, and section headers. Never layer behind dense copy.</p>
+    <div class="grid g2">
+      <div class="tile paper pat" style="background:#fbfaf7 url(/brand/patterns/rays-light.svg)"><small>patterns/rays-light.svg</small></div>
+      <div class="tile ink pat" style="background:#1b2430 url(/brand/patterns/rays-dark.svg)"><small>patterns/rays-dark.svg</small></div>
+      <div class="tile paper pat" style="background:#fbfaf7 url(/brand/patterns/horizon-light.svg)"><small>patterns/horizon-light.svg</small></div>
+      <div class="tile ink pat" style="background:#1b2430 url(/brand/patterns/horizon-dark.svg)"><small>patterns/horizon-dark.svg</small></div>
+      <div class="tile paper pat" style="background:#fbfaf7 url(/brand/patterns/dots-light.svg)"><small>patterns/dots-light.svg</small></div>
+      <div class="tile ink pat" style="background:#1b2430 url(/brand/patterns/dots-dark.svg)"><small>patterns/dots-dark.svg</small></div>
+    </div>
+    <div class="tile paper pat" style="margin-top:18px;min-height:260px;background:#fff6e5 url(/brand/patterns/rays-light.svg)">
+      <div style="text-align:center">
+        <img src="/brand/firstlight-mark.svg" width="88" alt="" style="margin:0 auto">
+        <p style="font-size:21px;font-weight:800;margin:14px 0 4px">Firstlight</p>
+        <p style="color:var(--ink-soft);margin:0">No sealed pages yet — hand this endpoint to your agent.</p>
+      </div>
+      <small>in use: empty notebook state</small>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">09 · Sharing</span>
+    <h2>Social card</h2>
+    <p class="lede">1200 × 630 Open Graph preview card for links on X, GitHub, Discord, and Slack.</p>
+    <div class="tile sun" style="padding:20px"><img src="/brand/firstlight-social.svg" width="780" alt="Firstlight social card" style="border-radius:14px"><small>firstlight-social.svg · 1200×630</small></div>
+  </section>
+
+  <section class="dont">
+    <span class="eyebrow">10 · Guardrails</span>
+    <h2>Do not</h2>
+    <p class="lede">Keep the horizon level, proportions circular, and morning palette honest.</p>
+    <div class="grid g4">
+      <div class="tile paper"><span class="x">✕</span><img src="/brand/firstlight-mark.svg" width="110" style="transform:scaleX(1.42)" alt=""><small>stretch</small></div>
+      <div class="tile paper"><span class="x">✕</span><img src="/brand/firstlight-mark.svg" width="110" style="transform:rotate(24deg)" alt=""><small>tilt the horizon</small></div>
+      <div class="tile paper"><span class="x">✕</span><img src="/brand/firstlight-mark.svg" width="110" style="filter:hue-rotate(155deg) saturate(1.9)" alt=""><small>recolour</small></div>
+      <div class="tile amber"><span class="x">✕</span><img src="/brand/firstlight-mark.svg" width="110" alt=""><small>full colour on gold</small></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">11 · Downloads</span>
+    <h2>Files</h2>
+    <p class="lede">All generated brand assets live in <code>site/dist/brand/</code>. Run <code>node scripts/build-brand.mjs</code> to rebuild everything cleanly.</p>
+    <div class="files-wrap">
+      <table class="files">
+        <tr><td><a href="/brand/firstlight-mark.svg" download>firstlight-mark.svg</a> · <a href="/brand/png/firstlight-mark-512.png" download>512 png</a></td><td>Primary full-colour sunrise aperture mark</td></tr>
+        <tr><td><a href="/brand/firstlight-mark-mono.svg" download>firstlight-mark-mono.svg</a></td><td>Single-colour monochrome mark (<code>currentColor</code>)</td></tr>
+        <tr><td><a href="/brand/firstlight-mark-bw-dark.svg" download>firstlight-mark-bw-dark.svg</a> · <a href="/brand/firstlight-mark-bw-light.svg" download>light</a></td><td>Pure slate and pure white monochrome marks</td></tr>
+        <tr><td><a href="/brand/firstlight-mark-solid-dark.svg" download>firstlight-mark-solid-dark.svg</a> · <a href="/brand/firstlight-mark-solid-light.svg" download>light</a></td><td>Solid stamp / inverted monochrome badges</td></tr>
+        <tr><td><a href="/brand/firstlight-wordmark-light.svg" download>firstlight-wordmark-light.svg</a> · <a href="/brand/firstlight-wordmark-dark.svg" download>dark</a></td><td>Mark + Firstlight wordmark</td></tr>
+        <tr><td><a href="/brand/firstlight-wordmark-mono.svg" download>firstlight-wordmark-mono.svg</a> · <a href="/brand/firstlight-wordmark-mono-light.svg" download>light</a></td><td>Monochrome wordmarks</td></tr>
+        <tr><td><a href="/brand/firstlight-lockup-light.svg" download>firstlight-lockup-light.svg</a> · <a href="/brand/firstlight-lockup-dark.svg" download>dark</a></td><td>Mark, wordmark, and agent tagline</td></tr>
+        <tr><td><a href="/brand/firstlight-icon.svg" download>firstlight-icon.svg</a> · <a href="/brand/firstlight-icon-dark.svg" download>dark</a> · <a href="/brand/png/icon-512.png" download>512 png</a></td><td>App icons (sunlit cream and slate tiles)</td></tr>
+        <tr><td><a href="/brand/firstlight-icon-maskable.svg" download>firstlight-icon-maskable.svg</a> · <a href="/brand/png/maskable-512.png" download>512 png</a></td><td>Android / iOS safe-zone maskable icon</td></tr>
+        <tr><td><a href="/brand/firstlight-favicon.svg" download>firstlight-favicon.svg</a> · <a href="/brand/png/favicon-32.png" download>32</a> · <a href="/brand/png/favicon-16.png" download>16</a></td><td>Simplified browser tab favicon</td></tr>
+        <tr><td><a href="/brand/firstlight-social.svg" download>firstlight-social.svg</a> · <a href="/brand/png/firstlight-social.png" download>1200×630 png</a></td><td>Open Graph social preview card</td></tr>
+        <tr><td><a href="/brand/construction.svg" download>construction.svg</a></td><td>512 × 512 geometry &amp; construction grid</td></tr>
+        <tr><td><a href="/brand/tokens.json" download>tokens.json</a></td><td>Colour &amp; typography design tokens (JSON)</td></tr>
+      </table>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast">Copied</div>
+<script>
+const toast = document.getElementById("toast");
+let tmr = 0;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add("show");
+  clearTimeout(tmr);
+  tmr = setTimeout(() => toast.classList.remove("show"), 1600);
+}
+document.querySelectorAll("[data-copy]").forEach((el) => {
+  el.addEventListener("click", async () => {
+    const val = el.getAttribute("data-copy");
+    try {
+      await navigator.clipboard.writeText(val);
+      showToast("Copied " + val);
+    } catch {
+      showToast(val);
+    }
+  });
+});
+</script>
+</body>
+</html>

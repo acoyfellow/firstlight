@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 460" width="920" height="460">
+  <rect width="920" height="460" rx="16" fill="#FBFAF7"/>
+  <g stroke="#D9D3C7" stroke-width="1">
+    <line x1="0" y1="230" x2="920" y2="230"/>
+    <line x1="280" y1="0" x2="280" y2="460"/>
+    <line x1="0" y1="266" x2="920" y2="266" stroke="#1D5FD1" stroke-dasharray="6 6"/>
+    <line x1="96" y1="46" x2="464" y2="414" stroke="#E68A00" stroke-dasharray="5 5"/>
+    <line x1="464" y1="46" x2="96" y2="414" stroke="#E68A00" stroke-dasharray="5 5"/>
+  </g>
+  <g transform="translate(280,230)">
+    <circle cx="0" cy="0" r="184" fill="none" stroke="#1B2430" stroke-width="2.5"/>
+    <circle cx="0" cy="0" r="148" fill="none" stroke="#9CA3AF" stroke-width="1.2" stroke-dasharray="4 4"/>
+    <circle cx="0" cy="36" r="78" fill="rgba(230,138,0,0.14)" stroke="#E68A00" stroke-width="2"/>
+    <line x1="-184" y1="36" x2="184" y2="36" stroke="#1D5FD1" stroke-width="2.5"/>
+    <line x1="-74" y1="74" x2="74" y2="74" stroke="#1B2430" stroke-width="2"/>
+    <line x1="-46" y1="108" x2="46" y2="108" stroke="#1B2430" stroke-width="2"/>
+    <line x1="-24" y1="140" x2="24" y2="140" stroke="#1B2430" stroke-width="2"/>
+    <circle cx="0" cy="0" r="4" fill="#1B2430"/>
+    <circle cx="0" cy="36" r="4" fill="#1D5FD1"/>
+  </g>
+  <g font-family="'IBM Plex Mono', monospace" font-size="13" fill="#4B5563">
+    <text x="520" y="96" fill="#1B2430" font-weight="600">GEOMETRY SPEC (512 × 512 GRID)</text>
+    <text x="520" y="132">Aperture circle     R = 184 u (stroke 16 u)</text>
+    <text x="520" y="160">Sun disc            r = 78 u, center y = +36 u</text>
+    <text x="520" y="188">Horizon line        y = +36 u (57% down)</text>
+    <text x="520" y="216">Ray axes            0°, ±45°, ±90° (stroke 11 u)</text>
+    <text x="520" y="244">Water reflections   74 u / 46 u / 24 u half-width</text>
+    <text x="520" y="272">Maskable safe zone  72% inner scale (OS masks)</text>
+    <text x="520" y="320" fill="#1D5FD1">Minimum full-color size: 24 px</text>
+    <text x="520" y="346" fill="#B45309">16 px tab icon: firstlight-favicon.svg</text>
+  </g>
+</svg>

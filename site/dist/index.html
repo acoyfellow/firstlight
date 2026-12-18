@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Firstlight — A Fair Referee for Software Claims</title>
+<title>Firstlight — Give Your AI Agents a Fair Way to Hunt Bugs Faster</title>
+<link rel="icon" href="/brand/firstlight-favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/png/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/brand/png/icon-512.png">
+<meta property="og:title" content="Firstlight — Give Your AI Agents a Fair Way to Hunt Bugs Faster">
+<meta property="og:description" content="A tool you give your coding agents: blind-interleaved locked rooms, planted-mistake checks, and an Ed25519 hash-chained notebook.">
+<meta property="og:image" content="https://firstlight.customer0.dev/brand/png/firstlight-social.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -100,8 +107,61 @@
     padding: 0 24px;
   }
 
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .nav-link {
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 999px;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .nav-link:hover {
+    background: var(--surface-soft);
+    color: var(--ink);
+  }
+  .hero-band {
+    background:
+      radial-gradient(ellipse 68% 60% at 50% 0%, rgba(255, 246, 229, 0.92), rgba(251, 250, 247, 0) 74%),
+      url("/brand/patterns/rays-light.svg");
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-mark {
+    display: block;
+    margin: 0 auto 22px;
+    filter: drop-shadow(0 8px 20px rgba(230, 138, 0, 0.16));
+  }
+  .empty-notebook {
+    background: var(--sun-bg) url("/brand/patterns/rays-light.svg");
+    border: 1px solid var(--sun-border);
+    border-radius: 24px;
+    padding: 44px 28px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .empty-notebook h3 {
+    margin: 6px 0 0;
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .empty-notebook p {
+    margin: 0;
+    max-width: 46ch;
+    font-size: 16px;
+    color: var(--ink-soft);
+  }
   .hero {
-    padding: 76px 0 68px;
+    padding: 64px 0 68px;
     text-align: center;
   }
   .hero-eyebrow {
@@ -185,6 +245,9 @@
   section {
     padding: 64px 0;
     border-top: 1px solid var(--border);
+  }
+  section.first-sec {
+    border-top: 0;
   }
   .section-intro {
     max-width: 62ch;
@@ -343,23 +406,30 @@
 
   .trick-bar {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
     margin-bottom: 24px;
+  }
+  .trick-bar button {
+    min-width: 260px;
+  }
+  #btn-run-scenario {
+    min-width: 270px;
   }
   .score-banner {
     display: inline-flex;
     align-items: center;
     gap: 10px;
     padding: 10px 20px;
-    border-radius: 999px;
+    border-radius: 16px;
     background: var(--green-bg);
     border: 1px solid var(--green-border);
     color: var(--green);
-    font-size: 16px;
+    font-size: 15.5px;
     font-weight: 800;
+    line-height: 1.4;
+    max-width: 100%;
   }
   .tricks-grid {
     display: grid;
@@ -670,58 +740,238 @@
     color: var(--ink-muted);
   }
 
+  .agent-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .agent-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 32px 28px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .agent-card h3 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  .agent-card p {
+    margin: 0;
+    font-size: 16.5px;
+    color: var(--ink-soft);
+    line-height: 1.62;
+  }
+  .agent-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .agent-actions button {
+    width: 100%;
+    max-width: 310px;
+    text-align: center;
+  }
+  .copy-box {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--ink);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .loop-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .loop-step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .loop-num {
+    flex: 0 0 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--sun-bg);
+    border: 1px solid var(--sun-border);
+    color: #9a5200;
+    font-weight: 800;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .loop-step strong {
+    display: block;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .loop-step span {
+    font-size: 15px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .agent-card,
+  .story-card,
+  .trick-card,
+  .impact-card,
+  .page-card,
+  .exhibit,
+  .ct-showcase {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  button {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.3;
+  }
   @media (max-width: 820px) {
-    .steps-grid, .tricks-grid, .impact-grid, .scenario-row {
+    .steps-grid, .tricks-grid, .impact-grid, .scenario-row, .agent-grid {
       grid-template-columns: 1fr;
     }
     .hero { padding: 48px 0 44px; }
-    .exhibit { padding: 24px 20px; }
+    .exhibit, .ct-showcase, .agent-card { padding: 24px 20px; }
     section { padding: 48px 0; }
     body { font-size: 17px; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; }
+    .topbar-inner { padding: 12px 16px; gap: 10px; }
+    .hero-actions { flex-direction: column; align-items: stretch; }
+    .hero-actions button,
+    #btn-run-scenario,
+    .trick-bar button,
+    .agent-actions button,
+    .ct-controls button {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .ct-controls { flex-direction: column; align-items: stretch; }
+    .page-card { padding: 20px 18px; }
+    .page-card button { width: 100%; }
   }
 </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#">
-        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle cx="18" cy="18" r="17" fill="#FFF6E5" stroke="#F7D794" stroke-width="2"/>
-          <circle cx="18" cy="18" r="7" fill="#E68A00"/>
-          <line x1="18" y1="4" x2="18" y2="8" stroke="#E68A00" stroke-width="2.4" stroke-linecap="round"/>
-          <line x1="18" y1="28" x2="18" y2="32" stroke="#E68A00" stroke-width="2.4" stroke-linecap="round"/>
-          <line x1="4" y1="18" x2="8" y2="18" stroke="#E68A00" stroke-width="2.4" stroke-linecap="round"/>
-          <line x1="28" y1="18" x2="32" y2="18" stroke="#E68A00" stroke-width="2.4" stroke-linecap="round"/>
-        </svg>
+      <a class="brand" href="/">
+        <img src="/brand/firstlight-mark.svg" width="36" height="36" alt="">
         Firstlight
       </a>
-      <div class="status-badge" id="top-status">
-        <span class="status-dot"></span>
-        <span>Referee live · <strong id="top-pages">0</strong> sealed pages</span>
+      <div class="topbar-right">
+        <a class="nav-link" href="#sec-agents">For Agents</a>
+        <a class="nav-link" href="#sec-proof">Cloudterm</a>
+        <a class="nav-link" href="/brand">Brand</a>
+        <div class="status-badge" id="top-status">
+          <span class="status-dot"></span>
+          <span>Referee live · <strong id="top-pages">0</strong> sealed pages</span>
+        </div>
       </div>
     </div>
   </header>
 
-  <main class="wrap">
-    <div class="hero">
-      <div class="hero-eyebrow">A fair referee for software &amp; AI claims</div>
-      <h1>Before you trust a score, check the referee.</h1>
-      <p class="hero-lead">
-        When an app or AI says <strong>"I made this 5× faster"</strong> or <strong>"I fixed the bug,"</strong>
-        how do you know the test itself wasn't fooled? Firstlight tests the test in locked rooms,
-        shuffles the order so nobody can cheat, and seals every try in a notebook nobody can erase.
-      </p>
-      <div class="hero-actions">
-        <button class="primary" id="hero-try">Run a Live Check</button>
-        <button class="soft" id="hero-tricks">Try to Trick the Referee</button>
+  <div class="hero-band">
+    <div class="wrap">
+      <div class="hero">
+        <img class="hero-mark" src="/brand/firstlight-mark.svg" width="84" height="84" alt="Firstlight rising sun mark">
+        <div class="hero-eyebrow">A tool you give your coding agents · not a manual dashboard</div>
+        <h1>Give your AI agents a fair way to hunt bugs faster.</h1>
+        <p class="hero-lead">
+          You don't click through Firstlight by hand — <strong>your coding agents call it while they work.</strong>
+          Before an agent wastes twenty turns on a broken test or claims a fake win, Firstlight checks its bug-finder
+          in locked rooms, catches hidden side effects immediately, and hands you a sealed receipt when the fix is real.
+        </p>
+        <div class="hero-actions">
+          <button class="primary" id="hero-try">Watch an Agent Use Firstlight</button>
+          <button class="soft" id="hero-give">Give It to Your Agent</button>
+        </div>
       </div>
     </div>
+  </div>
+
+  <main class="wrap">
+    <section id="sec-agents" class="first-sec">
+      <div class="section-intro">
+        <span class="step-tag">Built for autonomous agents</span>
+        <h2>Why agents want this — and how it pairs with Scout</h2>
+        <p>When an agent hunts bugs on its own, its biggest bottleneck isn't writing code — it's knowing whether its own test is actually telling the truth.</p>
+      </div>
+
+      <div class="agent-grid">
+        <article class="agent-card">
+          <div>
+            <h3>Hand Firstlight to your agent</h3>
+            <p>Drop this into your agent's tools or prompt (Claude Code, Codex, Pi, Cursor). Your agent calls it automatically whenever it investigates a bug or claims a speedup.</p>
+          </div>
+          <div class="copy-box" id="agent-prompt">Use Firstlight (https://firstlight.customer0.dev/api/attest) before claiming any bug fix or speedup.
+1. Send your check script + at least 1 real planted mistake.
+2. Firstlight runs them blind in fresh locked rooms.
+3. Keep iterating until Firstlight returns verdict: "VERIFIED" with a sealed receipt.</div>
+          <div class="agent-actions">
+            <button type="button" class="primary small" id="btn-copy-agent">Copy Instruction for Your Agent</button>
+            <a class="inline-link" href="https://github.com/acoyfellow/firstlight" target="_blank" rel="noopener">API &amp; CLI docs →</a>
+          </div>
+        </article>
+
+        <article class="agent-card">
+          <div>
+            <h3>Firstlight + <a class="inline-link" href="https://scout.customer0.dev" target="_blank" rel="noopener">Scout</a> = Proactive Bug Hunters</h3>
+            <p>Pair an explorer with an uncheatable referee, and your agents can hunt and prove fixes while you sleep — no manual babysitting.</p>
+          </div>
+          <div class="loop-steps">
+            <div class="loop-step">
+              <div class="loop-num">1</div>
+              <div>
+                <strong>Scout finds the weird bug first</strong>
+                <span><a class="inline-link" href="https://scout.customer0.dev" target="_blank" rel="noopener">Scout</a> explores your app's state machine, injects faults, and shrinks tricky failures automatically.</span>
+              </div>
+            </div>
+            <div class="loop-step">
+              <div class="loop-num">2</div>
+              <div>
+                <strong>Firstlight proves the detector works</strong>
+                <span>Before chasing a fix, Firstlight tests the agent's check against a planted mistake so it stops chasing ghosts in 1 second.</span>
+              </div>
+            </div>
+            <div class="loop-step">
+              <div class="loop-num">3</div>
+              <div>
+                <strong>Firstlight seals the verified fix</strong>
+                <span>Runs the fix start-to-finish in shuffled locked rooms so the agent can't hide a slowdown — then hands you a sealed page.</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
 
     <section>
       <div class="section-intro">
-        <span class="step-tag">How it works</span>
-        <h2>Three common-sense rules anyone can understand</h2>
-        <p>Think of it like weighing apples at a farmers' market — you check the scale, run a blind taste test, and write every result in ink.</p>
+        <span class="step-tag">How it helps agents move faster</span>
+        <h2>Three common-sense rules that keep agents honest</h2>
+        <p>Think of it like giving a young builder a checked tape measure, a blind test bench, and an ink notebook — they spot real problems faster instead of guessing.</p>
       </div>
 
       <div class="steps-grid">
@@ -734,8 +984,8 @@
               <path d="M17 7l-3 7h6l-3-7z"/>
             </svg>
           </div>
-          <h3>1. Check the scale first</h3>
-          <p>Before trusting any test, we sneak a real broken mistake past it. If the test still gives an A+, we throw that test out.</p>
+          <h3>1. Catch blind tests right away</h3>
+          <p>Agents waste hours when their own test can't even spot the bug. Firstlight sneaks a real mistake past it first — if it misses, the agent knows in one second.</p>
         </article>
 
         <article class="story-card">
@@ -745,8 +995,8 @@
               <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
           </div>
-          <h3>2. Shuffle into locked rooms</h3>
-          <p>The real code and decoy mistakes run in a random order, each in a brand-new empty room with no internet, no files, and no memory.</p>
+          <h3>2. Spot hidden side effects</h3>
+          <p>Each check runs in a fresh, empty locked room in random order — and measures the whole trip so an agent can't speed up step 1 while quietly breaking step 2.</p>
         </article>
 
         <article class="story-card">
@@ -758,16 +1008,16 @@
             </svg>
           </div>
           <h3>3. Seal every try in ink</h3>
-          <p>Every attempt — win or fail — gets a tamper-proof seal and links to the page before it. You can't hide 19 fails and only show 1 lucky win.</p>
+          <p>Every attempt — pass or fail — stays linked in the notebook. Agents can't retry 20 times to hide 19 fails, so when your agent says "done", you can trust it.</p>
         </article>
       </div>
     </section>
 
     <section id="sec-live">
       <div class="section-intro">
-        <span class="step-tag">Try it live</span>
-        <h2>Watch a live check happen right now</h2>
-        <p>Pick one of the four stories below. Your click really runs fresh locked rooms on Cloudflare Workers and writes a sealed page to the notebook.</p>
+        <span class="step-tag">Live simulation</span>
+        <h2>Watch what happens when an agent calls Firstlight</h2>
+        <p>Normally your agent makes this API call automatically. Click any of the four agent submissions below to see the exact live verdict Firstlight sends back in milliseconds.</p>
       </div>
 
       <div class="exhibit">
@@ -838,12 +1088,12 @@
 
     <section id="sec-proof">
       <div class="section-intro">
-        <span class="step-tag">Real-world proof</span>
-        <h2>What we proved first: making Cloudterm much faster</h2>
+        <span class="step-tag">Real-world agent run</span>
+        <h2>What an autonomous agent found &amp; proved on Cloudterm</h2>
         <p>
-          We used Firstlight to check real speed upgrades to
+          Nobody clicked these benchmarks by hand — we handed Firstlight to a coding agent working on
           <a class="inline-link" href="https://cloudterm.customer0.dev/" target="_blank" rel="noopener">Cloudterm</a>
-          (an open-source web terminal built from real webpage text instead of a blurry picture) in real Chrome — making sure nothing broke while getting faster.
+          (a web terminal made of real webpage text). Firstlight caught a hidden memory bug during resize automatically, forced a cleaner fix, and sealed the final speedup in real Chrome.
         </p>
       </div>
 
@@ -902,6 +1152,7 @@
 
     <footer>
       Firstlight · Built on Cloudflare Workers ·
+      <a class="inline-link" href="/brand">Brand</a> ·
       <a class="inline-link" href="https://customer0.dev" target="_blank" rel="noopener">Customer 0</a> ·
       <a class="inline-link" href="https://github.com/acoyfellow/firstlight" target="_blank" rel="noopener">GitHub</a>
     </footer>
@@ -1154,7 +1405,11 @@ async function refreshNotebook() {
 
   const list = document.getElementById("notebook-list");
   if (cachedClaims.length === 0) {
-    list.innerHTML = `<div class="page-card"><div class="page-meta"><div class="page-title">No pages yet</div><div class="page-sub">Click "Run a Live Check" at the top to seal Page #1.</div></div></div>`;
+    list.innerHTML = `<div class="empty-notebook">
+      <img src="/brand/firstlight-mark.svg" width="64" height="64" alt="">
+      <h3>No sealed pages in your notebook yet</h3>
+      <p>Hand this endpoint to your agent, or click "Watch an Agent Use Firstlight" above to seal Page #1 live.</p>
+    </div>`;
     return;
   }
 
@@ -1206,9 +1461,19 @@ document.getElementById("hero-try").addEventListener("click", () => {
   document.getElementById("sec-live").scrollIntoView({ behavior: "smooth" });
   runSelectedScenario();
 });
-document.getElementById("hero-tricks").addEventListener("click", () => {
-  document.getElementById("sec-tricks").scrollIntoView({ behavior: "smooth" });
-  runTricks();
+document.getElementById("hero-give").addEventListener("click", () => {
+  document.getElementById("sec-agents").scrollIntoView({ behavior: "smooth" });
+});
+document.getElementById("btn-copy-agent").addEventListener("click", async () => {
+  const btn = document.getElementById("btn-copy-agent");
+  const text = document.getElementById("agent-prompt").textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = "Copied for Your Agent!";
+    setTimeout(() => { btn.textContent = "Copy Instruction for Your Agent"; }, 2200);
+  } catch {
+    btn.textContent = "Select & Copy Above";
+  }
 });
 
 refreshNotebook().then(() => runTricks());
