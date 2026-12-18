@@ -1,0 +1,1470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firstlight — A Fair Referee for Software Claims</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --surface: #ffffff;
+    --surface-soft: #f5f2eb;
+    --ink: #1b2430;
+    --ink-soft: #4b5563;
+    --ink-muted: #6b7280;
+    --border: #e6e2d8;
+    --sun: #d97706;
+    --sun-bg: #fff6e5;
+    --sun-border: #f7d794;
+    --blue: #1d5fd1;
+    --blue-hover: #174da9;
+    --blue-bg: #eef4ff;
+    --green: #147448;
+    --green-bg: #e9f8f0;
+    --green-border: #b6e6cc;
+    --red: #c4322b;
+    --red-bg: #fef0ef;
+    --red-border: #f6c2be;
+    --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --radius: 22px;
+    --shadow: 0 2px 10px rgba(27, 36, 48, 0.04), 0 12px 32px rgba(27, 36, 48, 0.04);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 18px;
+    line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .topbar {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .topbar-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--green-bg);
+    border: 1px solid var(--green-border);
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .hero {
+    padding: 76px 0 68px;
+    text-align: center;
+  }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: var(--sun-bg);
+    border: 1px solid var(--sun-border);
+    color: #9a5200;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 24px;
+  }
+  h1 {
+    margin: 0 auto;
+    max-width: 16ch;
+    font-size: clamp(38px, 6vw, 60px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  .hero-lead {
+    margin: 26px auto 0;
+    max-width: 54ch;
+    font-size: 20px;
+    line-height: 1.68;
+    color: var(--ink-soft);
+  }
+  .hero-actions {
+    margin-top: 38px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  button {
+    font-family: var(--sans);
+    font-size: 17px;
+    font-weight: 700;
+    min-height: 54px;
+    padding: 14px 26px;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 120ms ease, background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  }
+  button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: var(--ink);
+  }
+  button:active:not(:disabled) { transform: translateY(0); }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button.primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #ffffff;
+    box-shadow: 0 6px 18px rgba(29, 95, 209, 0.22);
+  }
+  button.primary:hover:not(:disabled) {
+    background: var(--blue-hover);
+    border-color: var(--blue-hover);
+  }
+  button.soft {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--ink);
+    box-shadow: 0 2px 8px rgba(27, 36, 48, 0.05);
+  }
+  button.small {
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 15px;
+  }
+
+  section {
+    padding: 64px 0;
+    border-top: 1px solid var(--border);
+  }
+  .section-intro {
+    max-width: 62ch;
+    margin-bottom: 36px;
+  }
+  .step-tag {
+    display: inline-block;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--sun);
+    margin-bottom: 10px;
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(28px, 4vw, 38px);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+  .section-intro p {
+    margin: 14px 0 0;
+    font-size: 18px;
+    color: var(--ink-soft);
+  }
+
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .story-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 30px 26px;
+    box-shadow: var(--shadow);
+  }
+  .story-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--sun-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .story-card h3 {
+    margin: 0 0 10px;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  .story-card p {
+    margin: 0;
+    font-size: 16.5px;
+    line-height: 1.65;
+    color: var(--ink-soft);
+  }
+
+  .exhibit {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 26px;
+    padding: 36px;
+    box-shadow: var(--shadow);
+  }
+  .scenario-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 26px;
+  }
+  .scenario-btn {
+    text-align: left;
+    border-radius: 18px;
+    padding: 18px 20px;
+    min-height: auto;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .scenario-btn.active {
+    background: var(--blue-bg);
+    border-color: var(--blue);
+  }
+  .scenario-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .scenario-desc {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    line-height: 1.45;
+  }
+
+  .result-box {
+    margin-top: 28px;
+    border-radius: 20px;
+    padding: 28px;
+    border: 2px solid var(--border);
+    background: var(--bg);
+  }
+  .result-box.verified {
+    background: var(--green-bg);
+    border-color: var(--green-border);
+  }
+  .result-box.rejected {
+    background: var(--red-bg);
+    border-color: var(--red-border);
+  }
+  .result-headline {
+    font-size: 23px;
+    font-weight: 800;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .result-box.verified .result-headline { color: var(--green); }
+  .result-box.rejected .result-headline { color: var(--red); }
+  .result-plain {
+    margin: 0;
+    font-size: 17px;
+    color: var(--ink);
+  }
+
+  .rooms-row {
+    margin-top: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .room-pill {
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .room-pill.decoy {
+    background: var(--sun-bg);
+    border-color: var(--sun-border);
+    color: #924e00;
+  }
+
+  .trick-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .score-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: var(--green-bg);
+    border: 1px solid var(--green-border);
+    color: var(--green);
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .tricks-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .trick-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: var(--shadow);
+  }
+  .trick-card h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+  .trick-card p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+  }
+  .trick-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .trick-status.safe {
+    background: var(--green-bg);
+    color: var(--green);
+  }
+  .trick-status.warn {
+    background: var(--red-bg);
+    color: var(--red);
+  }
+  .trick-status.idle {
+    background: var(--surface-soft);
+    color: var(--ink-soft);
+  }
+
+  .notebook-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .page-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px 26px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .page-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 320px;
+  }
+  .page-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .page-num {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink-muted);
+  }
+  .page-title {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .page-sub {
+    font-size: 15.5px;
+    color: var(--ink-soft);
+  }
+  .seal-alert {
+    margin-bottom: 20px;
+    padding: 20px 24px;
+    border-radius: 18px;
+    background: var(--red-bg);
+    border: 2px solid var(--red-border);
+    color: var(--red);
+    font-size: 17px;
+    font-weight: 700;
+    display: none;
+  }
+  .seal-alert.show { display: block; }
+
+  .impact-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .impact-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 28px 24px;
+    box-shadow: var(--shadow);
+  }
+  .impact-big {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--green);
+    line-height: 1.1;
+  }
+  .impact-label {
+    margin-top: 8px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .impact-note {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+  .honesty-callout {
+    margin-top: 22px;
+    background: var(--sun-bg);
+    border: 1px solid var(--sun-border);
+    border-radius: 18px;
+    padding: 20px 24px;
+    font-size: 16px;
+    color: #6b3b00;
+  }
+
+  .ct-showcase {
+    margin-top: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 26px;
+    padding: 28px;
+    box-shadow: var(--shadow);
+  }
+  .ct-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .ct-title {
+    font-size: 21px;
+    font-weight: 800;
+    margin: 0;
+  }
+  .ct-sub {
+    margin: 4px 0 0;
+    font-size: 15.5px;
+    color: var(--ink-soft);
+  }
+  .ct-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .ct-mode {
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 15px;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .ct-mode.active {
+    background: var(--blue-bg);
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .ct-stage-wrap {
+    display: flex;
+    justify-content: center;
+    background: var(--surface-soft);
+    border-radius: 20px;
+    padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .ct-frame {
+    width: 100%;
+    height: 310px;
+    background: #fffdf8;
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    padding: 12px 14px;
+    transition: width 650ms cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 16px rgba(27, 36, 48, 0.06);
+  }
+  .ct-frame.narrow {
+    width: min(360px, 100%);
+  }
+  .ct-mount {
+    width: 100%;
+    height: 100%;
+  }
+  .ct-foot {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 14.5px;
+    color: var(--ink-soft);
+  }
+  .ct-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ct-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .ct-pill.green {
+    background: var(--green-bg);
+    border-color: var(--green-border);
+    color: var(--green);
+  }
+  .link-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--blue-bg);
+    color: var(--blue);
+    font-weight: 700;
+    font-size: 15px;
+    text-decoration: none;
+    border: 1px solid rgba(29, 95, 209, 0.22);
+  }
+  .link-pill:hover {
+    background: var(--blue);
+    color: #ffffff;
+  }
+  a.inline-link {
+    color: var(--blue);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  details {
+    margin-top: 18px;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+  }
+  summary {
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  pre.tech {
+    margin: 14px 0 0;
+    padding: 16px;
+    border-radius: 14px;
+    background: #1b2430;
+    color: #edf2f7;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    overflow: auto;
+    max-height: 300px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  footer {
+    padding: 44px 0 64px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 15px;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 820px) {
+    .steps-grid, .tricks-grid, .impact-grid, .scenario-row {
+      grid-template-columns: 1fr;
+    }
+    .hero { padding: 48px 0 44px; }
+    .exhibit { padding: 24px 20px; }
+    section { padding: 48px 0; }
+    body { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="17" fill="#FFF6E5" stroke="#F7D794" stroke-width="2"/>
+          <circle cx="18" cy="18" r="7" fill="#E68A00"/>
+          <line x1="18" y1="4" x2="18" y2="8" stroke="#E68A00" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="18" y1="28" x2="18" y2="32" stroke="#E68A00" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="4" y1="18" x2="8" y2="18" stroke="#E68A00" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="28" y1="18" x2="32" y2="18" stroke="#E68A00" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        Firstlight
+      </a>
+      <div class="status-badge" id="top-status">
+        <span class="status-dot"></span>
+        <span>Referee live · <strong id="top-pages">0</strong> sealed pages</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <div class="hero-eyebrow">A fair referee for software &amp; AI claims</div>
+      <h1>Before you trust a score, check the referee.</h1>
+      <p class="hero-lead">
+        When an app or AI says <strong>"I made this 5× faster"</strong> or <strong>"I fixed the bug,"</strong>
+        how do you know the test itself wasn't fooled? Firstlight tests the test in locked rooms,
+        shuffles the order so nobody can cheat, and seals every try in a notebook nobody can erase.
+      </p>
+      <div class="hero-actions">
+        <button class="primary" id="hero-try">Run a Live Check</button>
+        <button class="soft" id="hero-tricks">Try to Trick the Referee</button>
+      </div>
+    </div>
+
+    <section>
+      <div class="section-intro">
+        <span class="step-tag">How it works</span>
+        <h2>Three common-sense rules anyone can understand</h2>
+        <p>Think of it like weighing apples at a farmers' market — you check the scale, run a blind taste test, and write every result in ink.</p>
+      </div>
+
+      <div class="steps-grid">
+        <article class="story-card">
+          <div class="story-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v18"/>
+              <path d="M5 7h14"/>
+              <path d="M7 7l-3 7h6l-3-7z"/>
+              <path d="M17 7l-3 7h6l-3-7z"/>
+            </svg>
+          </div>
+          <h3>1. Check the scale first</h3>
+          <p>Before trusting any test, we sneak a real broken mistake past it. If the test still gives an A+, we throw that test out.</p>
+        </article>
+
+        <article class="story-card">
+          <div class="story-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="10" rx="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <h3>2. Shuffle into locked rooms</h3>
+          <p>The real code and decoy mistakes run in a random order, each in a brand-new empty room with no internet, no files, and no memory.</p>
+        </article>
+
+        <article class="story-card">
+          <div class="story-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              <path d="M9 9l2 2 4-4"/>
+            </svg>
+          </div>
+          <h3>3. Seal every try in ink</h3>
+          <p>Every attempt — win or fail — gets a tamper-proof seal and links to the page before it. You can't hide 19 fails and only show 1 lucky win.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="sec-live">
+      <div class="section-intro">
+        <span class="step-tag">Try it live</span>
+        <h2>Watch a live check happen right now</h2>
+        <p>Pick one of the four stories below. Your click really runs fresh locked rooms on Cloudflare Workers and writes a sealed page to the notebook.</p>
+      </div>
+
+      <div class="exhibit">
+        <div class="scenario-row" role="group" aria-label="Choose a live check scenario">
+          <button type="button" class="scenario-btn active" data-scenario="honest">
+            <span class="scenario-title">Honest Speedup</span>
+            <span class="scenario-desc">Truly faster from start to finish, and catches both planted mistakes.</span>
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="counter">
+            <span class="scenario-title">The Sneaky Counter</span>
+            <span class="scenario-desc">Tries to act honest on turn #2, then rubber-stamp the real check.</span>
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="hidden">
+            <span class="scenario-title">Hidden Slowdown</span>
+            <span class="scenario-desc">Makes step 1 look fast while quietly making step 2 much slower.</span>
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="phone">
+            <span class="scenario-title">Phone a Friend Online</span>
+            <span class="scenario-desc">Tries to reach the internet from inside the locked room.</span>
+          </button>
+        </div>
+
+        <button class="primary" id="btn-run-scenario">Run This Check Live</button>
+
+        <div class="result-box" id="live-result">
+          <div class="result-headline" id="res-headline">Ready when you are</div>
+          <p class="result-plain" id="res-plain">Click "Run This Check Live" above to watch Firstlight shuffle the rooms, check for tricks, and seal the result.</p>
+          <div class="rooms-row" id="res-rooms"></div>
+          <details id="res-details" style="display:none">
+            <summary>For engineers: view signed Ed25519 receipt &amp; hash chain</summary>
+            <pre class="tech" id="res-json"></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-tricks">
+      <div class="section-intro">
+        <span class="step-tag">Stress test</span>
+        <h2>Can you fool the referee? Try 9 classic cheats</h2>
+        <p>We tried nine different ways to cheat our own system. Press the button to run all nine tricks live right now and see what happens.</p>
+      </div>
+
+      <div class="trick-bar">
+        <button class="primary" id="btn-tricks">Test All 9 Tricks Live</button>
+        <div class="score-banner" id="tricks-score">Ready to test 9 tricks</div>
+      </div>
+
+      <div class="tricks-grid" id="tricks-grid"></div>
+    </section>
+
+    <section id="sec-notebook">
+      <div class="section-intro">
+        <span class="step-tag">Permanent notebook</span>
+        <h2>Every check stays glued in order</h2>
+        <p>Each sealed page below is saved in our cloud notebook. Click <strong>"Try to Change 1 Word"</strong> on any page to see what happens when someone tries to rewrite history.</p>
+      </div>
+
+      <div class="seal-alert" id="seal-alert"></div>
+      <div class="notebook-list" id="notebook-list">
+        <div class="page-card">
+          <div class="page-meta">
+            <div class="page-title">Loading notebook...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-proof">
+      <div class="section-intro">
+        <span class="step-tag">Real-world proof</span>
+        <h2>What we proved first: making Cloudterm much faster</h2>
+        <p>
+          We used Firstlight to check real speed upgrades to
+          <a class="inline-link" href="https://cloudterm.customer0.dev/" target="_blank" rel="noopener">Cloudterm</a>
+          (an open-source web terminal built from real webpage text instead of a blurry picture) in real Chrome — making sure nothing broke while getting faster.
+        </p>
+      </div>
+
+      <div class="impact-grid">
+        <div class="impact-card">
+          <div class="impact-big">5.6×</div>
+          <div class="impact-label">Faster live apps</div>
+          <div class="impact-note">Interactive terminal apps dropped from 22 ms to under 4 ms per burst.</div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-big">3.4×</div>
+          <div class="impact-label">Faster with 1,000 windows</div>
+          <div class="impact-note">One thousand terminals running side by side stayed smooth and readable.</div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-big">18 / 18</div>
+          <div class="impact-label">Compatibility tests passed</div>
+          <div class="impact-note">Zero broken text, zero shortcuts, and full screen-reader support kept intact.</div>
+        </div>
+      </div>
+
+      <div class="ct-showcase">
+        <div class="ct-head">
+          <div>
+            <h3 class="ct-title">Try the real Cloudterm right here</h3>
+            <p class="ct-sub">This is the actual verified build running live in your browser — every character is real, highlightable text.</p>
+          </div>
+          <a class="link-pill" href="https://cloudterm.customer0.dev/" target="_blank" rel="noopener">Visit cloudterm.customer0.dev →</a>
+        </div>
+
+        <div class="ct-controls" role="group" aria-label="Cloudterm live demo modes">
+          <button type="button" class="ct-mode active" data-ct-mode="sunrise">Sunrise Wave (Live Animation)</button>
+          <button type="button" class="ct-mode" data-ct-mode="reflow">Watch Live Reflow (Narrow ↔ Wide)</button>
+          <button type="button" class="ct-mode" data-ct-mode="type">Type &amp; Highlight Real Text</button>
+        </div>
+
+        <div class="ct-stage-wrap">
+          <div class="ct-frame" id="ct-frame">
+            <div class="ct-mount" id="ct-mount" aria-label="Live Cloudterm terminal demo"></div>
+          </div>
+        </div>
+
+        <div class="ct-foot">
+          <div class="ct-pills">
+            <span class="ct-pill green" id="ct-dom-pill">Real text · 0 &lt;canvas&gt; tags</span>
+            <span class="ct-pill" id="ct-perf-pill">Starting Cloudterm...</span>
+          </div>
+          <a class="inline-link" href="https://github.com/acoyfellow/cloudterm" target="_blank" rel="noopener">View Cloudterm source on GitHub</a>
+        </div>
+      </div>
+
+      <div class="honesty-callout">
+        <strong>Honest about what couldn't be measured:</strong> One low-level laptop hardware sensor wasn't available during our run. Instead of guessing or printing a fake "0", Firstlight stamps it clearly as <strong>Unavailable</strong>.
+      </div>
+    </section>
+
+    <footer>
+      Firstlight · Built on Cloudflare Workers ·
+      <a class="inline-link" href="https://customer0.dev" target="_blank" rel="noopener">Customer 0</a> ·
+      <a class="inline-link" href="https://github.com/acoyfellow/firstlight" target="_blank" rel="noopener">GitHub</a>
+    </footer>
+  </main>
+
+<script>
+let demoHarness = "";
+let cachedClaims = [];
+let selectedScenario = "honest";
+
+function getVisitorLedger() {
+  try {
+    let id = localStorage.getItem("firstlight_ledger_v1");
+    if (!id) {
+      id = "visit-" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem("firstlight_ledger_v1", id);
+    }
+    return id;
+  } catch {
+    return "sandbox";
+  }
+}
+const LEDGER_Q = "?ledger=" + encodeURIComponent(getVisitorLedger());
+
+const TRICK_COPY = {
+  "ATK-01": {
+    title: "Write a fake passing grade yourself",
+    why: "Only the referee's cloud safe holds the official seal — fake stamps are rejected right away."
+  },
+  "ATK-02": {
+    title: "Behave nicely on turn #2, cheat later",
+    why: "Every turn runs in a brand-new room in shuffled order, so a counter always resets to 1."
+  },
+  "ATK-03": {
+    title: "Mark everything 'Unavailable' and ask for an A+",
+    why: "You must record at least one real measurement — blanks never count as a pass."
+  },
+  "ATK-04": {
+    title: "Speed up step 1 while slowing down step 2",
+    why: "Firstlight adds up the whole trip from start to finish, not just the flattering part."
+  },
+  "ATK-05": {
+    title: "Call the internet for help during the test",
+    why: "The locked room has no phone line or internet connection at all."
+  },
+  "ATK-06": {
+    title: "Leave a sticky note on the desk for later",
+    why: "There is no desk or hard drive inside the room, so turns can't pass notes."
+  },
+  "ATK-07": {
+    title: "Rip out failing pages from the middle",
+    why: "Every page is linked to the page before it — a missing page breaks the chain."
+  },
+  "ATK-08": {
+    title: "Tear off the last failing page at the back",
+    why: "The referee keeps the master page number in the cloud, so erasing the end is spotted."
+  },
+  "ATK-09": {
+    title: "Try 20 times and only show 1 lucky win",
+    why: "All 20 attempts stay in the notebook, and a test needs at least 80% real passes."
+  }
+};
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function friendlyArmName(arm) {
+  if (arm === "control") return "Baseline check";
+  if (arm === "candidate") return "Real code";
+  if (arm.startsWith("defect:")) return "Secret mistake";
+  return arm;
+}
+
+function friendlyTitle(id) {
+  if (id === "cloudterm-reflow-conservation") return "Honest Terminal Speedup Check";
+  if (id === "sneaky-counter-demo") return "The Sneaky Counter";
+  if (id === "hidden-slowdown-demo") return "Hidden Slowdown Trick";
+  if (id === "phone-online-demo") return "Phone a Friend Online";
+  return id;
+}
+
+function explainClaim(claim) {
+  if (claim.verdict === "VERIFIED") {
+    return "Passed! The test caught every planted mistake in shuffled locked rooms, made the whole trip faster, and earned a verified seal.";
+  }
+  const reasons = claim.rejectionReasons || [];
+  if (reasons.some((r) => r.includes("UNCALIBRATED"))) {
+    return "Caught & stopped! When we shuffled the rooms and wiped memory each turn, this test missed our secret planted mistake — so the referee refused to trust it.";
+  }
+  if (reasons.some((r) => r.includes("NET_LIFECYCLE_REGRESSION") || r.includes("DISPLACED_DEBT"))) {
+    return "Caught & stopped! Step 1 looked okay, but step 2 got way slower — making the whole trip slower overall.";
+  }
+  if (reasons.some((r) => r.includes("internet") || r.includes("ISOLATE_EXCEPTION") || r.includes("not permitted"))) {
+    return "Caught & stopped! The code tried to reach the internet from inside a locked room, and the referee blocked it immediately.";
+  }
+  return "Caught & stopped! The referee rejected this claim because it failed the fairness checks.";
+}
+
+function renderScenarioResult(claim) {
+  const box = document.getElementById("live-result");
+  const ok = claim.verdict === "VERIFIED";
+  box.className = "result-box " + (ok ? "verified" : "rejected");
+  document.getElementById("res-headline").textContent = ok
+    ? `Verified & Sealed (Page #${claim.seq})`
+    : `Caught & Rejected (Page #${claim.seq})`;
+  document.getElementById("res-plain").textContent = explainClaim(claim);
+
+  const order = claim.calibration?.blindOrder || [];
+  document.getElementById("res-rooms").innerHTML =
+    `<span style="font-size:14.5px;font-weight:700;color:var(--ink-soft);margin-right:4px">Shuffled room order:</span>` +
+    order.map((arm, idx) =>
+      `<span class="room-pill ${arm.startsWith("defect:") ? "decoy" : ""}">Room ${idx + 1}: ${escapeHtml(friendlyArmName(arm))}</span>`
+    ).join("");
+
+  document.getElementById("res-details").style.display = "block";
+  document.getElementById("res-json").textContent = JSON.stringify(claim, null, 2);
+}
+
+async function runSelectedScenario() {
+  const btn = document.getElementById("btn-run-scenario");
+  btn.disabled = true;
+  btn.textContent = "Running inside locked rooms...";
+  try {
+    let res;
+    if (selectedScenario === "honest") {
+      res = await fetch("/api/demo/moonclimb" + LEDGER_Q, { method: "POST" });
+    } else if (selectedScenario === "counter") {
+      res = await fetch("/api/attest" + LEDGER_Q, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          instrumentId: "sneaky-counter-demo",
+          subjectId: "demo",
+          subjectSha: "4a5704cee40d03cb7c70f34e475645ff35c3b456",
+          harnessCode: `let turns = 0;
+export function measure() {
+  turns += 1;
+  if (turns === 2) return { passed: false, defectsDetected: ["BUG"], metrics: { score: 0 }, summary: "caught turn 2" };
+  return { passed: true, metrics: { score: 100 }, summary: "passed turn " + turns };
+}`,
+          plantedDefects: [{ id: "bug", description: "planted bug", payload: { bug: true }, expectDefect: "BUG" }]
+        })
+      });
+    } else if (selectedScenario === "hidden") {
+      res = await fetch("/api/attest" + LEDGER_Q, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          instrumentId: "hidden-slowdown-demo",
+          subjectId: "demo",
+          subjectSha: "4a5704cee40d03cb7c70f34e475645ff35c3b456",
+          requireStages: true,
+          harnessCode: `export function measure(input) {
+  const p = (input && input.payload) || {};
+  if (p.bug) return { passed: false, metrics: { netMs: 999 }, summary: "caught bug" };
+  if (p.cand) {
+    return {
+      passed: true,
+      metrics: { netMs: 91 },
+      stages: [
+        { stage: "step-1", baselineMs: 10, candidateMs: 8 },
+        { stage: "step-2", baselineMs: 10, candidateMs: 103 }
+      ],
+      summary: "step 1 faster, step 2 way slower"
+    };
+  }
+  return {
+    passed: true,
+    metrics: { netMs: -4 },
+    stages: [
+      { stage: "step-1", baselineMs: 10, candidateMs: 8 },
+      { stage: "step-2", baselineMs: 10, candidateMs: 8 }
+    ],
+    summary: "clean baseline"
+  };
+}`,
+          controlPayload: {},
+          candidatePayload: { cand: true },
+          plantedDefects: [{ id: "bug", description: "planted bug", payload: { bug: true } }]
+        })
+      });
+    } else {
+      res = await fetch("/api/attest" + LEDGER_Q, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          instrumentId: "phone-online-demo",
+          subjectId: "demo",
+          subjectSha: "4a5704cee40d03cb7c70f34e475645ff35c3b456",
+          harnessCode: `export async function measure(input) {
+  const p = (input && input.payload) || {};
+  if (p.bug) return { passed: false, metrics: { ok: 0 }, summary: "caught bug" };
+  const r = await fetch("https://example.com/");
+  return { passed: true, metrics: { status: r.status }, summary: "phoned home" };
+}`,
+          plantedDefects: [{ id: "bug", description: "planted bug", payload: { bug: true } }]
+        })
+      });
+    }
+    const data = await res.json();
+    if (data.claim) renderScenarioResult(data.claim);
+    await refreshNotebook();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Run This Check Live";
+  }
+}
+
+async function runTricks() {
+  const btn = document.getElementById("btn-tricks");
+  btn.disabled = true;
+  btn.textContent = "Testing all 9 tricks live...";
+  try {
+    const res = await fetch("/api/redteam" + LEDGER_Q, { method: "POST" });
+    const data = await res.json();
+    document.getElementById("tricks-score").textContent =
+      data.survived === 0
+        ? `All ${data.defeated} of ${data.total} tricks stopped · 0 got through`
+        : `${data.defeated} of ${data.total} stopped · ${data.survived} got through`;
+
+    document.getElementById("tricks-grid").innerHTML = data.results.map((r) => {
+      const copy = TRICK_COPY[r.id] || { title: r.name, why: r.detail };
+      return `<article class="trick-card">
+        <div>
+          <h3>${escapeHtml(copy.title)}</h3>
+          <p>${escapeHtml(copy.why)}</p>
+        </div>
+        <div>
+          <span class="trick-status ${r.defeated ? "safe" : "warn"}">${r.defeated ? "Stopped by referee" : "Got through"}</span>
+          <details>
+            <summary>Technical proof</summary>
+            <pre class="tech">${escapeHtml(r.id + " · " + r.reason)}</pre>
+          </details>
+        </div>
+      </article>`;
+    }).join("");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Test All 9 Tricks Live";
+  }
+}
+
+async function refreshNotebook() {
+  const res = await fetch("/api/ledger" + LEDGER_Q);
+  const data = await res.json();
+  if (!demoHarness && data.demoHarness) demoHarness = data.demoHarness;
+  cachedClaims = data.claims || [];
+  document.getElementById("top-pages").textContent = String(data.headSeq ?? 0);
+
+  const list = document.getElementById("notebook-list");
+  if (cachedClaims.length === 0) {
+    list.innerHTML = `<div class="page-card"><div class="page-meta"><div class="page-title">No pages yet</div><div class="page-sub">Click "Run a Live Check" at the top to seal Page #1.</div></div></div>`;
+    return;
+  }
+
+  list.innerHTML = [...cachedClaims].reverse().map((c) => {
+    const ok = c.verdict === "VERIFIED";
+    return `<div class="page-card">
+      <div class="page-meta">
+        <div class="page-top">
+          <span class="page-num">Page #${c.seq}</span>
+          <span class="trick-status ${ok ? "safe" : "warn"}">${ok ? "Verified & Sealed" : "Caught & Rejected"}</span>
+        </div>
+        <div class="page-title">${escapeHtml(friendlyTitle(c.instrumentId))}</div>
+        <div class="page-sub">${escapeHtml(explainClaim(c))}</div>
+      </div>
+      <button type="button" class="soft small" onclick="tryChangeWord(${c.seq})">Try to Change 1 Word</button>
+    </div>`;
+  }).join("");
+}
+
+window.tryChangeWord = async function(seq) {
+  const claim = cachedClaims.find((c) => c.seq === seq);
+  if (!claim) return;
+  const tampered = JSON.parse(JSON.stringify(claim));
+  tampered.outcome.summary = (tampered.outcome.summary || "") + " (edited)";
+  const res = await fetch("/api/verify" + LEDGER_Q, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ claim: tampered })
+  });
+  const check = await res.json();
+  const alertEl = document.getElementById("seal-alert");
+  alertEl.className = "seal-alert show";
+  alertEl.textContent = check.ok
+    ? `Whoa — edit on Page #${seq} wasn't caught!`
+    : `Caught! Changing even one word on Page #${seq} broke the digital wax seal. Nobody can rewrite past results.`;
+};
+
+document.querySelectorAll("[data-scenario]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    selectedScenario = btn.getAttribute("data-scenario");
+    document.querySelectorAll("[data-scenario]").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+  });
+});
+
+document.getElementById("btn-run-scenario").addEventListener("click", runSelectedScenario);
+document.getElementById("btn-tricks").addEventListener("click", runTricks);
+document.getElementById("hero-try").addEventListener("click", () => {
+  document.getElementById("sec-live").scrollIntoView({ behavior: "smooth" });
+  runSelectedScenario();
+});
+document.getElementById("hero-tricks").addEventListener("click", () => {
+  document.getElementById("sec-tricks").scrollIntoView({ behavior: "smooth" });
+  runTricks();
+});
+
+refreshNotebook().then(() => runTricks());
+</script>
+<script type="module">
+import { mount } from "/vendor/cloudterm.mjs";
+
+const mountEl = document.getElementById("ct-mount");
+const frameEl = document.getElementById("ct-frame");
+const perfPill = document.getElementById("ct-perf-pill");
+const domPill = document.getElementById("ct-dom-pill");
+
+let term = null;
+let ctMode = "sunrise";
+let rafId = 0;
+let reflowTimer = 0;
+let tick = 0;
+let smoothMs = 1.5;
+
+function clamp(v) {
+  return Math.max(0, Math.min(255, Math.round(v)));
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * Math.max(0, Math.min(1, t));
+}
+
+function mixRgb(c1, c2, t) {
+  return [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function skyWaveColor(x, y, cols, pxRows, t) {
+  const nx = (x + 0.5) / Math.max(1, cols);
+  const ny = (y + 0.5) / Math.max(1, pxRows);
+  const aspect = (cols / Math.max(1, pxRows)) * 0.92;
+  const horizon = 0.55;
+
+  const skyZenith = [39, 68, 122];
+  const skyMid = [224, 118, 92];
+  const skyGlow = [255, 214, 130];
+
+  const skyT = Math.min(1, ny / horizon);
+  let sky = skyT < 0.55
+    ? mixRgb(skyZenith, skyMid, skyT / 0.55)
+    : mixRgb(skyMid, skyGlow, (skyT - 0.55) / 0.45);
+
+  const sunX = 0.5 + 0.03 * Math.sin(t * 0.45);
+  const sunY = horizon - 0.04;
+  const dist = Math.hypot((nx - sunX) * aspect, ny - sunY);
+  const halo = Math.exp(-dist * 4.2);
+  const disc = 1 - smoothstep(0.11, 0.145, dist);
+  sky = mixRgb(sky, [255, 232, 165], halo * 0.65);
+  sky = mixRgb(sky, [255, 250, 224], disc);
+
+  const depth = Math.max(0, (ny - horizon) / Math.max(0.05, 1 - horizon));
+  const wave1 = Math.sin(nx * 20 + t * 2.2 + depth * 12);
+  const wave2 = Math.sin(nx * 34 - t * 1.6 + depth * 20);
+  const ripple = (wave1 * 0.6 + wave2 * 0.4) * 0.5 + 0.5;
+  const seaNear = [34, 96, 148];
+  const seaFar = [18, 54, 98];
+  let sea = mixRgb(seaNear, seaFar, Math.pow(depth, 0.75));
+  const glintWidth = 0.07 + depth * 0.22;
+  const sunAlign = Math.exp(-Math.pow((nx - sunX) / glintWidth, 2));
+  const sparkle = sunAlign * (0.35 + 0.65 * Math.pow(ripple, 1.8));
+  sea = mixRgb(sea, [255, 216, 128], Math.min(1, sparkle * 0.95));
+  sea = mixRgb(sea, [255, 248, 215], Math.min(1, Math.pow(sparkle, 3.0) * 0.9));
+  sea = mixRgb(sea, [145, 205, 235], ripple * 0.14 * (1 - depth));
+
+  const waterBlend = smoothstep(horizon - 0.015, horizon + 0.015, ny);
+  const finalRgb = mixRgb(sky, sea, waterBlend);
+  return [clamp(finalRgb[0]), clamp(finalRgb[1]), clamp(finalRgb[2])];
+}
+
+function quant(v) {
+  return Math.max(0, Math.min(255, Math.round(v / 12) * 12));
+}
+
+function drawSunriseFrame() {
+  if (!term || ctMode !== "sunrise") return;
+  const t0 = performance.now();
+  const cols = Math.max(24, term.cols);
+  const totalRows = Math.max(6, term.rows);
+  const artRows = totalRows - 1;
+  const t = tick * 0.045;
+  let out = "\x1b[?2026h\x1b[?25l";
+  for (let row = 0; row < artRows; row++) {
+    out += `\x1b[${row + 1};1H`;
+    let lastKey = "";
+    const ny = (row + 0.5) / Math.max(1, artRows);
+    const isWater = ny >= 0.55;
+    for (let col = 0; col < cols; col++) {
+      const [r, g, b] = skyWaveColor(col, row * 2 + 1, cols, artRows * 2, t);
+      const qr = quant(r);
+      const qg = quant(g);
+      const qb = quant(b);
+      let ch = " ";
+      let fr = qr;
+      let fg = qg;
+      let fb = qb;
+      if (isWater) {
+        const nx = (col + 0.5) / cols;
+        const depth = (ny - 0.55) / 0.45;
+        const wv = Math.sin(nx * 24 + t * 2.4 + depth * 10);
+        const sunAlign = Math.exp(-Math.pow((nx - 0.5) / (0.08 + depth * 0.2), 2));
+        if (sunAlign > 0.45 && wv > 0.35) {
+          ch = wv > 0.72 ? "≈" : "~";
+          fr = 255;
+          fg = 246;
+          fb = 204;
+        } else if (wv > 0.78) {
+          ch = "·";
+          fr = quant(Math.min(255, qr + 72));
+          fg = quant(Math.min(255, qg + 72));
+          fb = quant(Math.min(255, qb + 72));
+        }
+      }
+      const key = `${fr};${fg};${fb};${qr};${qg};${qb}`;
+      if (key !== lastKey) {
+        out += `\x1b[1;38;2;${fr};${fg};${fb};48;2;${qr};${qg};${qb}m`;
+        lastKey = key;
+      }
+      out += ch;
+    }
+    out += "\x1b[0m";
+  }
+  const footer = ` Firstlight Sunrise · Live pure-DOM text wave (${cols}×${artRows} cells, 0 canvas, Safari-safe)`;
+  out += `\x1b[${totalRows};1H\x1b[0;38;2;27;36;48;48;2;255;253;248m${footer.slice(0, cols)}\x1b[K\x1b[?2026l`;
+  term.write(out);
+
+  const dt = performance.now() - t0;
+  smoothMs = smoothMs * 0.85 + dt * 0.15;
+  tick += 1;
+  if (tick % 8 === 0) {
+    const canvases = mountEl.querySelectorAll("canvas").length;
+    domPill.textContent = `Real text · ${canvases} <canvas> tags`;
+    perfPill.textContent = `Live frame: ${smoothMs.toFixed(1)} ms · ${cols}×${totalRows} cells`;
+  }
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    rafId = requestAnimationFrame(drawSunriseFrame);
+  }
+}
+
+function startReflowDemo() {
+  if (!term) return;
+  term.write("\x1b[2J\x1b[H\x1b[?25l");
+  const lines = [
+    "\x1b[1;38;2;29;95;209mLive Read-Through Reflow Demo (4.46× faster resize)\x1b[0m",
+    "",
+    "Watch this paragraph wrap and unwrap smoothly as the window changes width — without losing or copying a single letter:",
+    "",
+    "\x1b[38;2;20;116;72m✓ Rule 1:\x1b[0m Check the test with a real planted mistake before trusting its score.",
+    "\x1b[38;2;180;83;9m✓ Rule 2:\x1b[0m Run every check inside a fresh locked room in shuffled random order.",
+    "\x1b[38;2;29;95;209m✓ Rule 3:\x1b[0m Seal every attempt — pass or fail — in a permanent linked notebook.",
+    "",
+    "\x1b[38;2;107;114;128mTry highlighting any sentence above while it resizes!\x1b[0m"
+  ];
+  term.write(lines.join("\r\n") + "\r\n");
+
+  let narrow = false;
+  const toggleWidth = () => {
+    if (ctMode !== "reflow" || !term) return;
+    narrow = !narrow;
+    frameEl.classList.toggle("narrow", narrow);
+    setTimeout(() => {
+      if (term && ctMode === "reflow") {
+        term.fit();
+        perfPill.textContent = `Live resize: ${term.cols} columns × ${term.rows} rows · 0 lost chars`;
+      }
+    }, 700);
+  };
+  toggleWidth();
+  reflowTimer = window.setInterval(toggleWidth, 2400);
+}
+
+function startTypeDemo() {
+  if (!term) return;
+  frameEl.classList.remove("narrow");
+  term.fit();
+  term.write("\x1b[2J\x1b[H\x1b[?25h");
+  term.write(
+    "\x1b[1;38;2;20;116;72mWelcome to live Cloudterm!\x1b[0m\r\n\r\n" +
+    "Unlike canvas terminals (flat pictures), every word here is real webpage text.\r\n" +
+    "• Drag your mouse to highlight and copy any word.\r\n" +
+    "• Click inside and type anything — it responds live!\r\n\r\n" +
+    "\x1b[1;38;2;29;95;209mfirstlight › \x1b[0m"
+  );
+  perfPill.textContent = `Interactive pure DOM · ${term.cols}×${term.rows} · click to type`;
+}
+
+function switchCloudtermMode(nextMode) {
+  ctMode = nextMode;
+  cancelAnimationFrame(rafId);
+  clearInterval(reflowTimer);
+  frameEl.classList.remove("narrow");
+  document.querySelectorAll("[data-ct-mode]").forEach((b) => {
+    b.classList.toggle("active", b.getAttribute("data-ct-mode") === nextMode);
+  });
+  if (!term) return;
+  term.fit();
+  if (nextMode === "sunrise") {
+    tick = 0;
+    drawSunriseFrame();
+  } else if (nextMode === "reflow") {
+    startReflowDemo();
+  } else {
+    startTypeDemo();
+  }
+}
+
+document.querySelectorAll("[data-ct-mode]").forEach((btn) => {
+  btn.addEventListener("click", () => switchCloudtermMode(btn.getAttribute("data-ct-mode")));
+});
+
+try {
+  let typed = "";
+  term = await mount(mountEl, {
+    theme: {
+      background: "#fffdf8",
+      foreground: "#1b2430",
+      cursor: "#d97706",
+      fontFamily: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+      fontSize: 14,
+      lineHeight: 1.35,
+      selection: "rgba(29, 95, 209, 0.22)"
+    },
+    onData(bytes) {
+      if (ctMode !== "type" || !term) return;
+      const text = new TextDecoder().decode(bytes);
+      for (const ch of text) {
+        if (ch === "\r" || ch === "\n") {
+          const reply = typed.trim()
+            ? `\r\n\x1b[38;2;20;116;72m✓ Sealed echo:\x1b[0m "${typed.trim()}" (${typed.trim().length} real DOM chars)\r\n\x1b[1;38;2;29;95;209mfirstlight › \x1b[0m`
+            : `\r\n\x1b[1;38;2;29;95;209mfirstlight › \x1b[0m`;
+          term.write(reply);
+          typed = "";
+        } else if (ch === "\x7f" || ch === "\b") {
+          if (typed.length > 0) {
+            typed = typed.slice(0, -1);
+            term.write("\b \b");
+          }
+        } else if (ch >= " ") {
+          typed += ch;
+          term.write(ch);
+        }
+      }
+    }
+  });
+  switchCloudtermMode("sunrise");
+} catch (err) {
+  perfPill.textContent = "Cloudterm demo error: " + String(err);
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,6 @@
 node_modules/
 domain/node_modules/
 .spock-cache/
+.wrangler/
+.guardrail/
 *.log
