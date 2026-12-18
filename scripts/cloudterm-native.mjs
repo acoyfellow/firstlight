@@ -51,7 +51,7 @@ const request = { instrumentId:'cloudterm-native-width-v1', subjectId:'acoyfello
   })) };
 if (!receiptPath) console.log(JSON.stringify(request));
 else {
-  const pin = { keyId:'a517fdf543209596', publicJwk:{kty:'OKP',crv:'Ed25519',x:'b3-67bpGwAnnlIdEfZ2aKdl_1wHrjNCRvOMYIF6dW9o'} };
+  const pin = { keyId:'9f1a37e19e305e18', publicJwk:{kty:'OKP',crv:'Ed25519',x:'H9Uxjqj0vmHVT43iRJ8qGgwjN7Ez4LMmGGo4fmiEqb8'} };
   const {claim} = JSON.parse(readFileSync(receiptPath,'utf8'));
   const proof = await verifyNativeReceipt(claim,pin,request);
   assert.deepEqual(claim.outcome.metrics,{assertions:14, failures:0});

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { verifyNativeReceipt } from '../../src/native-receipt.mjs';
 import { sha256Hex } from '../../worker/src/crypto.ts';
 const {claim} = JSON.parse(readFileSync(new URL('./receipt.json',import.meta.url)));
-const pin = { keyId:'a517fdf543209596', publicJwk:{kty:'OKP',crv:'Ed25519',x:'b3-67bpGwAnnlIdEfZ2aKdl_1wHrjNCRvOMYIF6dW9o'} };
+const pin = { keyId:'9f1a37e19e305e18', publicJwk:{kty:'OKP',crv:'Ed25519',x:'H9Uxjqj0vmHVT43iRJ8qGgwjN7Ez4LMmGGo4fmiEqb8'} };
 const request = JSON.parse(readFileSync(new URL('./request.json',import.meta.url)));
 
 test('live native width receipt is signed and matches six edits', async () => {
