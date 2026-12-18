@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyStoredClaims } from "../src/cli.ts";
 
 declare const Bun: {
   serve(options: {
@@ -733,7 +734,7 @@ function extractSubstrateFindings(receipts: ReceiptEntry[]): SubstrateFindingEnt
   return out;
 }
 
-function buildState(): WorkbenchState {
+async function buildState(): Promise<WorkbenchState> {
   const receiptsDir = resolveReceiptsDir();
   const { goldenPaths, laws } = readGoldenPaths();
   const specs = readSpecs();
@@ -742,6 +743,9 @@ function buildState(): WorkbenchState {
   const calibration = extractCalibration(receipts);
   const moonclimb = extractMoonclimb(receipts);
   const substrateFindings = extractSubstrateFindings(receipts);
+
+  const claimCheck = await verifyStoredClaims();
+  moonclimb.summary.graduated = claimCheck.ledger.graduated && !claimCheck.subject.dirty;
 
   return {
     goldenPaths,
@@ -754,6 +758,8 @@ function buildState(): WorkbenchState {
     moonclimb,
     substrateFindings,
     substrateFindingsCount: substrateFindings.length,
+    claimLedger: claimCheck.ledger,
+    claims: claimCheck.claims,
     receiptsDir,
     updatedAt: new Date().toISOString(),
   };
@@ -764,7 +770,7 @@ const port = Number(process.env.FIRSTLIGHT_PORT ?? 4176);
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port,
-  fetch(req: Request) {
+  async fetch(req: Request) {
     const url = new URL(req.url);
     if (req.method === "GET" && url.pathname === "/") {
       try {
@@ -794,8 +800,15 @@ const server = Bun.serve({
       );
     }
 
+    if (req.method === "GET" && url.pathname === "/api/claims") {
+      return Response.json(await verifyStoredClaims(), {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+
     if (req.method === "GET" && url.pathname === "/api/state") {
-      return Response.json(buildState(), {
+      return Response.json(await buildState(), {
         status: 200,
         headers: { "Cache-Control": "no-store" },
       });
