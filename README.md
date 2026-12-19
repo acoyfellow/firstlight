@@ -23,3 +23,21 @@ spock test --no-cache specs/
 cd domain && npm run typecheck && npm test
 bun run verify:traces
 ```
+
+## Use on any GitHub repository (6 lines)
+
+Add `.github/workflows/firstlight.yml` to any JS/TS repo to run diff-scoped native Rust mutation testing (`mutant`) + bite-rate verification (`teeth`) with a cached binary and clean-tree guarantee:
+
+```yaml
+name: Firstlight Verify
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    uses: acoyfellow/firstlight/.github/workflows/verify.yml@main
+    with:
+      test-cmd: bun test
+```
+
+Pass `files: src/foo.ts` to pin specific modules, or omit `files` to auto-scope to PR-touched lines (`--base origin/main`). Set `advisory: false` for fail-closed gating.

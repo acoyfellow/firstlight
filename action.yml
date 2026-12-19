@@ -1,0 +1,136 @@
+name: "Firstlight Verify"
+description: "Diff-scoped native Rust mutation testing (mutant) + bite-rate gate (teeth) + verifiable summary (firstlight.customer0.dev)."
+inputs:
+  test-cmd:
+    description: "Test command to execute against each mutant (e.g. 'bun test src/wcwidth.test.ts')."
+    required: true
+  files:
+    description: "Optional comma-separated file paths to mutate. Omit to auto-scope to PR diff (--base)."
+    required: false
+    default: ""
+  base-ref:
+    description: "Git base ref for automatic diff scoping when files is empty (default: origin/main)."
+    required: false
+    default: "origin/main"
+  subject-path:
+    description: "Path to the checked-out repository under test."
+    required: false
+    default: "."
+  runtime:
+    description: "JS runtime to install for the subject's test command: bun or node."
+    required: false
+    default: "bun"
+  min-killed:
+    description: "Minimum mutants that must be killed."
+    required: false
+    default: "1"
+  timeout-ms:
+    description: "Per-mutant test timeout in milliseconds."
+    required: false
+    default: "10000"
+  advisory:
+    description: "When 'true' (default), report results without failing the workflow on surviving mutants."
+    required: false
+    default: "true"
+  scout-url:
+    description: "Optional preview URL to link with Scout browser verification."
+    required: false
+    default: ""
+  mutant-ref:
+    description: "Pinned acoyfellow/mutant git SHA."
+    required: false
+    default: "5af64ecff4f9acae3848680221637152f3c7b620"
+  teeth-ref:
+    description: "Pinned acoyfellow/teeth git SHA."
+    required: false
+    default: "a9ebb3cdde366bc1ab412ac3d603b51b18f98040"
+outputs:
+  killed:
+    description: "Number of mutants killed."
+    value: ${{ steps.run.outputs.killed }}
+  evaluated:
+    description: "Number of mutants evaluated."
+    value: ${{ steps.run.outputs.evaluated }}
+  survived:
+    description: "Number of surviving mutants."
+    value: ${{ steps.run.outputs.survived }}
+  verdict:
+    description: "Verification verdict label."
+    value: ${{ steps.run.outputs.verdict }}
+runs:
+  using: "composite"
+  steps:
+    - name: Checkout pinned mutant
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        repository: acoyfellow/mutant
+        ref: ${{ inputs.mutant-ref }}
+        persist-credentials: false
+        path: .firstlight/mutant
+
+    - name: Checkout pinned teeth
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        repository: acoyfellow/teeth
+        ref: ${{ inputs.teeth-ref }}
+        persist-credentials: false
+        path: .firstlight/teeth
+
+    - name: Cache native mutant binary
+      id: cache-mutant
+      uses: actions/cache@v4
+      with:
+        path: .firstlight/mutant/target/debug/mutant
+        key: firstlight-mutant-${{ runner.os }}-${{ inputs.mutant-ref }}
+
+    - name: Build pinned native mutant CLI
+      if: steps.cache-mutant.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: .firstlight/mutant
+      run: cargo +stable build --locked -p mutant
+
+    - name: Setup Bun
+      if: inputs.runtime == 'bun'
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: "1.4.4"
+
+    - name: Run diff-scoped mutation verification
+      id: run
+      shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_BASE_REF: ${{ inputs.base-ref }}
+        INPUT_TEST_CMD: ${{ inputs.test-cmd }}
+        INPUT_SUBJECT: ${{ inputs.subject-path }}
+        INPUT_MIN: ${{ inputs.min-killed }}
+        INPUT_TIMEOUT_MS: ${{ inputs.timeout-ms }}
+        FIRSTLIGHT_ADVISORY: ${{ inputs.advisory }}
+        FIRSTLIGHT_SCOUT_URL: ${{ inputs.scout-url }}
+      run: |
+        set -euo pipefail
+        SUBJECT_SHA=$(git -C "$INPUT_SUBJECT" rev-parse HEAD)
+        export SUBJECT_SHA
+        SCRATCH=$(mktemp -d)
+        ARGS=(check "$INPUT_SUBJECT" --test "$INPUT_TEST_CMD" --min "$INPUT_MIN" --timeout-ms "$INPUT_TIMEOUT_MS" --json)
+        if [ -n "$INPUT_FILES" ]; then
+          ARGS+=(--files "$INPUT_FILES")
+        else
+          ARGS+=(--base "$INPUT_BASE_REF")
+        fi
+
+        RC=0
+        env -i PATH="$PATH" HOME="$SCRATCH" TEETH_MUTANT="$PWD/.firstlight/mutant/target/debug/mutant" \
+          timeout 240s node .firstlight/teeth/bin/teeth.mjs "${ARGS[@]}" > "$SCRATCH/result.json" || RC=$?
+
+        node "${{ github.action_path }}/scripts/format-summary.mjs" "$SCRATCH/result.json"
+
+        # Guarantee the subject working tree was left clean after mutation runs
+        git -C "$INPUT_SUBJECT" diff --exit-code --quiet HEAD --
+
+        if [ "$FIRSTLIGHT_ADVISORY" = "false" ] && [ "$RC" -ne 0 ]; then
+          exit "$RC"
+        fi
+        if [ "$RC" -gt 2 ]; then
+          exit "$RC"
+        fi
