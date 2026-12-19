@@ -1,0 +1,84 @@
+name: Firstlight Reusable Verify
+
+on:
+  workflow_call:
+    inputs:
+      test-cmd:
+        description: "Test command to run against each mutant."
+        required: true
+        type: string
+      files:
+        description: "Optional comma-separated file paths to mutate. Omit for PR diff scoping."
+        required: false
+        default: ""
+        type: string
+      base-ref:
+        description: "Base ref for PR diff scoping when files is empty."
+        required: false
+        default: "origin/main"
+        type: string
+      runtime:
+        description: "Runtime for subject tests: bun or node."
+        required: false
+        default: "bun"
+        type: string
+      install-cmd:
+        description: "Optional install command to run inside the subject before verification."
+        required: false
+        default: ""
+        type: string
+      min-killed:
+        description: "Minimum mutants that must be killed."
+        required: false
+        default: "1"
+        type: string
+      timeout-ms:
+        description: "Per-mutant timeout in ms."
+        required: false
+        default: "10000"
+        type: string
+      advisory:
+        description: "Advisory mode (true) or fail-closed (false)."
+        required: false
+        default: true
+        type: boolean
+      scout-url:
+        description: "Optional preview URL to attach Scout verification link."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: ${{ inputs.advisory }}
+    steps:
+      - name: Checkout subject
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          path: subject
+
+      - name: Optional subject install
+        if: inputs.install-cmd != ''
+        working-directory: subject
+        shell: bash
+        run: ${{ inputs.install-cmd }}
+
+      - name: Run Firstlight Verify
+        uses: acoyfellow/firstlight@main
+        with:
+          subject-path: subject
+          files: ${{ inputs.files }}
+          base-ref: ${{ inputs.base-ref }}
+          test-cmd: ${{ inputs.test-cmd }}
+          runtime: ${{ inputs.runtime }}
+          min-killed: ${{ inputs.min-killed }}
+          timeout-ms: ${{ inputs.timeout-ms }}
+          advisory: ${{ inputs.advisory }}
+          scout-url: ${{ inputs.scout-url }}
