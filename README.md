@@ -41,3 +41,17 @@ jobs:
 ```
 
 Pass `files: src/foo.ts` to pin specific modules, or omit `files` to auto-scope to PR-touched lines (`--base origin/main`). Set `advisory: false` for fail-closed gating.
+
+## Pre-deploy / local / Spore CLI (`firstlight-verify`)
+
+For repos that deploy directly (e.g. from `spore` or local/agent sessions rather than GitHub Actions), run the single zero-dependency CLI before deploy:
+
+```sh
+node bin/firstlight-verify.mjs <repoPath> \
+  --files src/bitboard-gate.mjs \
+  --test "node --test test/bitboard-gate.test.mjs" \
+  --attest https://firstlight.customer0.dev \
+  --ledger spore-predeploy
+```
+
+Omit `--files` to auto-scope to diff lines (`--base origin/main`). Add `--advisory` to report without blocking deploy, or `--json` for machine-readable receipts.
