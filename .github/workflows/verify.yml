@@ -42,6 +42,21 @@ on:
         required: false
         default: true
         type: boolean
+      attest:
+        description: "Mint a live Ed25519 receipt on firstlight.customer0.dev."
+        required: false
+        default: false
+        type: boolean
+      attest-url:
+        description: "Attestor base URL."
+        required: false
+        default: "https://firstlight.customer0.dev"
+        type: string
+      ledger:
+        description: "Optional ledger name on Firstlight."
+        required: false
+        default: ""
+        type: string
       scout-url:
         description: "Optional preview URL to attach Scout verification link."
         required: false
@@ -81,4 +96,7 @@ jobs:
           min-killed: ${{ inputs.min-killed }}
           timeout-ms: ${{ inputs.timeout-ms }}
           advisory: ${{ inputs.advisory }}
+          attest: ${{ inputs.attest }}
+          attest-url: ${{ inputs.attest-url }}
+          ledger: ${{ inputs.ledger }}
           scout-url: ${{ inputs.scout-url }}
