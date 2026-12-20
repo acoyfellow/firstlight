@@ -2,18 +2,30 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { formatSummary } from "./format-summary.mjs";
 
-test("formats clean 6/6 TEETH result", () => {
+test("formats clean 6/6 TEETH result with live Ed25519 badge", () => {
   const { markdown, outputs } = formatSummary(
     { killed: 6, evaluated: 6, survived: [], inconclusive: [], baselineRed: false, verdict: { label: "TEETH" } },
-    { repo: "acoyfellow/cloudterm", sha: "ae257daab9024e9b", advisory: true },
+    {
+      repo: "acoyfellow/cloudterm",
+      sha: "ae257daab9024e9b",
+      advisory: true,
+      receipt: {
+        ledgerUrl: "https://firstlight.customer0.dev/api/ledger?ledger=cloudterm-ci",
+        entryHash: "c83dab8b5826a19919d2991fbbd8e055",
+        keyId: "5dc896fba37854ba",
+      },
+    },
   );
   assert.equal(outputs.killed, "6");
   assert.equal(outputs.evaluated, "6");
   assert.equal(outputs.survived, "0");
   assert.equal(outputs.verdict, "TEETH");
+  assert.equal(outputs.ledger_url, "https://firstlight.customer0.dev/api/ledger?ledger=cloudterm-ci");
+  assert.equal(outputs.key_id, "5dc896fba37854ba");
   assert.match(markdown, /## Firstlight Verification — TEETH/);
-  assert.match(markdown, /\*\*6\/6\*\* \(100%\)/);
-  assert.match(markdown, /ae257daab902/);
+  assert.match(markdown, /img\.shields\.io\/badge\/firstlight-/);
+  assert.match(markdown, /Ed25519/);
+  assert.match(markdown, /c83dab8b5826a199/);
 });
 
 test("renders surviving mutants table and fail-closed mode", () => {

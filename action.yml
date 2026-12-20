@@ -1,5 +1,5 @@
 name: "Firstlight Verify"
-description: "Diff-scoped native Rust mutation testing (mutant) + bite-rate gate (teeth) + verifiable summary (firstlight.customer0.dev)."
+description: "Diff-scoped native Rust mutation testing (mutant) + bite-rate gate (teeth) + live Ed25519 receipt (firstlight.customer0.dev)."
 inputs:
   test-cmd:
     description: "Test command to execute against each mutant (e.g. 'bun test src/wcwidth.test.ts')."
@@ -32,6 +32,18 @@ inputs:
     description: "When 'true' (default), report results without failing the workflow on surviving mutants."
     required: false
     default: "true"
+  attest:
+    description: "When 'true', mint a signed Ed25519 receipt on firstlight.customer0.dev."
+    required: false
+    default: "false"
+  attest-url:
+    description: "Attestor base URL (default: https://firstlight.customer0.dev)."
+    required: false
+    default: "https://firstlight.customer0.dev"
+  ledger:
+    description: "Optional ledger name on Firstlight (defaults to <repo>-<shortsha>)."
+    required: false
+    default: ""
   scout-url:
     description: "Optional preview URL to link with Scout browser verification."
     required: false
@@ -57,6 +69,15 @@ outputs:
   verdict:
     description: "Verification verdict label."
     value: ${{ steps.run.outputs.verdict }}
+  ledger-url:
+    description: "Signed Ed25519 ledger URL (when attest is true)."
+    value: ${{ steps.run.outputs.ledger_url }}
+  entry-hash:
+    description: "Signed Ed25519 ledger entryHash (when attest is true)."
+    value: ${{ steps.run.outputs.entry_hash }}
+  key-id:
+    description: "Signing Ed25519 keyId (when attest is true)."
+    value: ${{ steps.run.outputs.key_id }}
 runs:
   using: "composite"
   steps:
@@ -95,7 +116,7 @@ runs:
       with:
         bun-version: "1.4.4"
 
-    - name: Run diff-scoped mutation verification
+    - name: Run diff-scoped mutation verification & optional Ed25519 attestation
       id: run
       shell: bash
       env:
@@ -106,6 +127,9 @@ runs:
         INPUT_MIN: ${{ inputs.min-killed }}
         INPUT_TIMEOUT_MS: ${{ inputs.timeout-ms }}
         FIRSTLIGHT_ADVISORY: ${{ inputs.advisory }}
+        FIRSTLIGHT_ATTEST: ${{ inputs.attest }}
+        FIRSTLIGHT_ATTEST_URL: ${{ inputs.attest-url }}
+        FIRSTLIGHT_LEDGER: ${{ inputs.ledger }}
         FIRSTLIGHT_SCOUT_URL: ${{ inputs.scout-url }}
       run: |
         set -euo pipefail
@@ -123,7 +147,39 @@ runs:
         env -i PATH="$PATH" HOME="$SCRATCH" TEETH_MUTANT="$PWD/.firstlight/mutant/target/debug/mutant" \
           timeout 240s node .firstlight/teeth/bin/teeth.mjs "${ARGS[@]}" > "$SCRATCH/result.json" || RC=$?
 
-        node "${{ github.action_path }}/scripts/format-summary.mjs" "$SCRATCH/result.json"
+        RECEIPT_FILE=""
+        if [ "$FIRSTLIGHT_ATTEST" = "true" ]; then
+          RECEIPT_FILE="$SCRATCH/receipt.json"
+          node --input-type=module - "${{ github.action_path }}/bin/firstlight-verify.mjs" "$SCRATCH/result.json" "$RECEIPT_FILE" <<'JS'
+          import fs from "node:fs";
+          const [modPath, resultPath, outPath] = process.argv.slice(2);
+          const { buildAttestRequest, mintReceipt, sha256Hex } = await import(modPath);
+          const raw = fs.readFileSync(resultPath, "utf8");
+          const report = JSON.parse(raw);
+          const repo = process.env.GITHUB_REPOSITORY || "subject";
+          const sha = process.env.SUBJECT_SHA || "0".repeat(40);
+          const files = process.env.INPUT_FILES || "";
+          const ledger = process.env.FIRSTLIGHT_LEDGER || `${repo.replace(/[^a-zA-Z0-9_-]/g, "-")}-${sha.slice(0, 8)}`;
+          const req = buildAttestRequest({
+            subjectId: files ? `${repo}:${files}` : repo,
+            subjectSha: sha,
+            subjectDirty: false,
+            report,
+            reportDigest: sha256Hex(raw),
+            minKilled: Number(process.env.INPUT_MIN || "1"),
+          });
+          const receipt = await mintReceipt(process.env.FIRSTLIGHT_ATTEST_URL, ledger, req);
+          fs.writeFileSync(outPath, JSON.stringify({
+            ledger: receipt.ledger,
+            ledgerUrl: receipt.ledgerUrl,
+            claimId: receipt.claimId,
+            entryHash: receipt.entryHash,
+            keyId: receipt.keyId,
+          }));
+        JS
+        fi
+
+        node "${{ github.action_path }}/scripts/format-summary.mjs" "$SCRATCH/result.json" "$RECEIPT_FILE"
 
         # Guarantee the subject working tree was left clean after mutation runs
         git -C "$INPUT_SUBJECT" diff --exit-code --quiet HEAD --

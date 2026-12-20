@@ -8,15 +8,27 @@ export function formatSummary(result, meta = {}) {
   const survivedCount = typeof result?.survived === "number" ? result.survived : survivedList.length;
   const inconclusive = Array.isArray(result?.inconclusive) ? result.inconclusive : [];
   const baselineRed = Boolean(result?.baselineRed);
-  const verdict = result?.verdict?.label || (baselineRed ? "BASELINE_RED" : evaluated === 0 ? "NO_MUTANTS" : survivedCount === 0 && inconclusive.length === 0 ? "TEETH" : "SURVIVORS");
+  const verdict = result?.verdict?.label || result?.verdict || (baselineRed ? "BASELINE_RED" : evaluated === 0 ? "NO_MUTANTS" : survivedCount === 0 && inconclusive.length === 0 ? "TEETH" : "SURVIVORS");
 
   const pct = evaluated > 0 ? Math.round((killed / evaluated) * 100) : 0;
   const sha = meta.sha ? `\`${String(meta.sha).slice(0, 12)}\`` : "`unknown`";
-  const repo = meta.repo || "subject";
+  const repo = meta.repo || result?.subjectId || "subject";
   const mode = meta.advisory === false ? "fail-closed" : "advisory";
+
+  const receipt = meta.receipt || result?.receipt || null;
+  const ledgerUrl = receipt?.ledgerUrl || meta.ledgerUrl || "";
+  const entryHash = receipt?.entryHash || meta.entryHash || "";
+  const keyId = receipt?.keyId || meta.keyId || "";
+
+  const badgeColor = baselineRed || inconclusive.length > 0 ? "red" : evaluated === 0 ? "lightgrey" : survivedCount === 0 ? "brightgreen" : "yellow";
+  const badgeLabel = encodeURIComponent(`${killed}/${evaluated} ${verdict}${entryHash ? " · Ed25519" : ""}`);
+  const badgeImg = `https://img.shields.io/badge/firstlight-${badgeLabel}-${badgeColor}`;
+  const badgeMd = ledgerUrl ? `[![Firstlight](${badgeImg})](${ledgerUrl})` : `![Firstlight](${badgeImg})`;
 
   const lines = [
     `## Firstlight Verification — ${verdict}`,
+    "",
+    badgeMd,
     "",
     `- **Subject:** ${repo} @ ${sha} (${mode})`,
     `- **Bite rate:** **${killed}/${evaluated}** (${pct}%)`,
@@ -26,8 +38,9 @@ export function formatSummary(result, meta = {}) {
   if (meta.scoutUrl) {
     lines.push(`- **Scout preview:** [${meta.scoutUrl}](${meta.scoutUrl}) · [scout.customer0.dev](https://scout.customer0.dev)`);
   }
-  if (meta.ledgerUrl) {
-    lines.push(`- **Ed25519 receipt:** [${meta.ledgerUrl}](${meta.ledgerUrl})`);
+  if (ledgerUrl) {
+    const sigMeta = entryHash ? ` (\`entryHash: ${String(entryHash).slice(0, 16)}…\`, \`keyId: ${keyId || "?"}\`)` : "";
+    lines.push(`- **Ed25519 receipt:** [${ledgerUrl}](${ledgerUrl})${sigMeta}`);
   } else {
     lines.push(`- **Attestor:** [firstlight.customer0.dev](https://firstlight.customer0.dev)`);
   }
@@ -63,6 +76,9 @@ export function formatSummary(result, meta = {}) {
       inconclusive: String(inconclusive.length),
       baseline_red: String(baselineRed),
       verdict: String(verdict),
+      ledger_url: String(ledgerUrl),
+      entry_hash: String(entryHash),
+      key_id: String(keyId),
     },
   };
 }
@@ -70,16 +86,19 @@ export function formatSummary(result, meta = {}) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const jsonPath = process.argv[2];
   if (!jsonPath) {
-    console.error("Usage: format-summary.mjs <result.json>");
+    console.error("Usage: format-summary.mjs <result.json> [receipt.json]");
     process.exit(1);
   }
   const result = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
+  const receiptPath = process.argv[3];
+  const receipt = receiptPath && fs.existsSync(receiptPath) ? JSON.parse(fs.readFileSync(receiptPath, "utf8")) : null;
   const { markdown, outputs } = formatSummary(result, {
     repo: process.env.GITHUB_REPOSITORY,
     sha: process.env.SUBJECT_SHA || process.env.GITHUB_SHA,
     advisory: process.env.FIRSTLIGHT_ADVISORY !== "false",
     scoutUrl: process.env.FIRSTLIGHT_SCOUT_URL || "",
     ledgerUrl: process.env.FIRSTLIGHT_LEDGER_URL || "",
+    receipt,
   });
 
   if (process.env.GITHUB_STEP_SUMMARY) {
