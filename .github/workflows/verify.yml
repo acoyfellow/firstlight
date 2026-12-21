@@ -62,6 +62,11 @@ on:
         required: false
         default: ""
         type: string
+      trust-ledger:
+        description: "Optional path (relative to the subject checkout) to a PDD trust ledger JSON file (Proven/Tested/Trusted (TCB)/Not applicable)."
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -100,3 +105,4 @@ jobs:
           attest-url: ${{ inputs.attest-url }}
           ledger: ${{ inputs.ledger }}
           scout-url: ${{ inputs.scout-url }}
+          trust-ledger: ${{ inputs.trust-ledger }}
