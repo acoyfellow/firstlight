@@ -48,6 +48,10 @@ inputs:
     description: "Optional preview URL to link with Scout browser verification."
     required: false
     default: ""
+  trust-ledger:
+    description: "Optional path (relative to subject-path) to a PDD trust ledger JSON file with Proven/Tested/Trusted (TCB)/Not applicable buckets, rendered as a Trust Report in the step summary."
+    required: false
+    default: ""
   mutant-ref:
     description: "Pinned acoyfellow/mutant git SHA."
     required: false
@@ -131,6 +135,7 @@ runs:
         FIRSTLIGHT_ATTEST_URL: ${{ inputs.attest-url }}
         FIRSTLIGHT_LEDGER: ${{ inputs.ledger }}
         FIRSTLIGHT_SCOUT_URL: ${{ inputs.scout-url }}
+        INPUT_TRUST_LEDGER: ${{ inputs.trust-ledger }}
       run: |
         set -euo pipefail
         SUBJECT_SHA=$(git -C "$INPUT_SUBJECT" rev-parse HEAD)
@@ -178,6 +183,15 @@ runs:
           }));
         JS
         fi
+
+        FIRSTLIGHT_TRUST_LEDGER=""
+        if [ -n "$INPUT_TRUST_LEDGER" ]; then
+          case "$INPUT_TRUST_LEDGER" in
+            /*) FIRSTLIGHT_TRUST_LEDGER="$INPUT_TRUST_LEDGER" ;;
+            *) FIRSTLIGHT_TRUST_LEDGER="$INPUT_SUBJECT/$INPUT_TRUST_LEDGER" ;;
+          esac
+        fi
+        export FIRSTLIGHT_TRUST_LEDGER
 
         node "${{ github.action_path }}/scripts/format-summary.mjs" "$SCRATCH/result.json" "$RECEIPT_FILE"
 
