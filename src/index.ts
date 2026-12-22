@@ -7,6 +7,7 @@ export * from "./instrument.ts";
 export * from "./lifecycle.ts";
 export * from "./ledger.ts";
 export * from "./three-arm.ts";
+export * from "./boundary-fuzzer.ts";
 
 export function writeTrace<TState>(
   path: string,
