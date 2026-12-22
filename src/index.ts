@@ -6,6 +6,7 @@ export * from "./investigation.ts";
 export * from "./instrument.ts";
 export * from "./lifecycle.ts";
 export * from "./ledger.ts";
+export * from "./three-arm.ts";
 
 export function writeTrace<TState>(
   path: string,
